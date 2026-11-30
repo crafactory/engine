@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,7 @@ export type FileMenuAction =
 export type FileMenuAnchor = {
   x: number;
   y: number;
+  height?: number;
   trigger: HTMLButtonElement;
   keyboard: boolean;
 };
@@ -29,14 +31,20 @@ export function FileContextMenu({
   anchor,
   items,
   close,
+  isCurrent,
 }: {
   anchor: FileMenuAnchor;
   items: FileMenuAction[];
   close(): void;
+  isCurrent(): boolean;
 }) {
-  const action = useRef<(() => void) | undefined>(undefined);
   const click = useRef<MouseEvent | undefined>(undefined);
   const interactedOutside = useRef(false);
+  const selectedAction = useRef(false);
+  const restoreFocus = () => {
+    if (isCurrent() && !interactedOutside.current && anchor.trigger.isConnected)
+      anchor.trigger.focus({ preventScroll: true });
+  };
   return (
     <DropdownMenu open modal={false} onOpenChange={(open) => !open && close()}>
       <DropdownMenuTrigger asChild>
@@ -49,7 +57,7 @@ export function FileContextMenu({
             left: anchor.x,
             top: anchor.y,
             width: 0,
-            height: 0,
+            height: anchor.height ?? 0,
             padding: 0,
             border: 0,
             pointerEvents: 'none',
@@ -68,10 +76,9 @@ export function FileContextMenu({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (!interactedOutside.current && anchor.trigger.isConnected)
-            anchor.trigger.focus({ preventScroll: true });
-          action.current?.();
-          action.current = undefined;
+          if (!selectedAction.current) restoreFocus();
+          interactedOutside.current = false;
+          click.current = undefined;
         }}
         onFocus={(event) => {
           if (anchor.keyboard && event.target === event.currentTarget)
@@ -97,12 +104,16 @@ export function FileContextMenu({
                   click.current ??
                   new MouseEvent('click', {
                     clientX: anchor.x,
-                    clientY: anchor.y,
+                    clientY: anchor.y + (anchor.height ?? 0),
                   });
                 click.current = undefined;
                 event.preventDefault();
-                action.current = () => item.run(selected);
-                close();
+                selectedAction.current = true;
+                // Unmount before handing focus to a prompt, but keep user activation
+                // for clipboard and plugin actions by running them in this event.
+                flushSync(close);
+                restoreFocus();
+                item.run(selected);
               }}
             >
               {item.icon}

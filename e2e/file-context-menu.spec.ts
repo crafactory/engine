@@ -46,6 +46,24 @@ for (const theme of ['dark', 'light']) {
   });
 }
 
+test('reopening file actions on a different row restores focus to the new row', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const first = page.getByTestId('file-Welcome.md');
+  const second = page.getByTestId('file-Guides/Getting started.md');
+  const menu = page.getByRole('menu', { name: 'File actions' });
+  await first.focus();
+  await expect(first).toBeFocused();
+  await first.press('Shift+F10');
+  await expect(menu).toBeVisible();
+  await second.dispatchEvent('contextmenu', { button: 2, clientX: 12, clientY: 150 });
+  await expect(menu).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(second).toBeFocused();
+});
+
 test('Android Back closes the file actions before the file sheet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const android = await fixture(page);

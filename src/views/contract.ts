@@ -4,6 +4,7 @@
  * is not imported by the kernel or any native service provider.
  */
 import type { ComponentType } from 'react';
+import type { FileMenuAnchor } from './FileContextMenu';
 import type { Entry, Note, Settings } from '../types';
 import type { PagePreviewService } from '../services/page-preview';
 import type { ViewContribution } from '../services/views';
@@ -152,4 +153,3 @@ export async function loadViewComponent(contribution: ViewContribution): Promise
     throw new Error(`View ${contribution.viewType} did not provide a component`);
   return candidate as ViewComponent;
 }
-import type { FileMenuAnchor } from './FileContextMenu';

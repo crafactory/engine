@@ -43,7 +43,8 @@ export default function FilesPanel({
             const rect = event.currentTarget.getBoundingClientRect();
             onFileContextMenu?.(entry.path, {
               x: rect.left,
-              y: rect.bottom,
+              y: rect.top,
+              height: rect.height,
               trigger: event.currentTarget,
               keyboard: true,
             });

@@ -496,22 +496,21 @@ test('file-specific text views flush pending data and recreate safely across ren
     'pending before rename',
   );
   expect(await fs.readFile(path.join(root, 'Moved.md'), 'utf8')).toBe('pending before rename');
+  await expect(fs.stat(path.join(root, 'Zeta.md'))).rejects.toMatchObject({ code: 'ENOENT' });
   await page
     .getByRole('textbox', { name: 'Fixture document', exact: true })
     .fill('pending before trash');
   await page.getByTestId('file-Moved.md').click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Disabled fixture item' })).toBeDisabled();
   await page.getByRole('menuitem', { name: 'Active fixture item' }).click();
-  expect(await page.locator('body').getAttribute('data-fixture-menu')).toBe(
-    'Moved.md:file-explorer:1',
-  );
+  const expectedMenuResult = 'Moved.md:file-explorer:1';
+  await expect(page.locator('body')).toHaveAttribute('data-fixture-menu', expectedMenuResult);
   await page.getByTestId('file-Moved.md').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Move to trash', exact: true }).click();
   await page.getByTestId('dialog-submit').click();
   await expect(page.getByTestId('file-Moved.md')).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Fixture document', exact: true })).toHaveCount(0);
   await expect(fs.stat(path.join(root, 'Moved.md'))).rejects.toThrow();
-  await expect(fs.stat(path.join(root, 'Zeta.md'))).rejects.toThrow();
   const trash = path.join(root, '.crafactory/trash'),
     files = (await fs.readdir(trash)).filter((name) => !name.endsWith('.json'));
   expect(await fs.readFile(path.join(trash, files[0]), 'utf8')).toBe('pending before trash');

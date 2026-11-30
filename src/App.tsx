@@ -289,10 +289,12 @@ export function App() {
   const [showSettings, setShowSettings] = useState(false),
     [slides, setSlides] = useState(false);
   const [context, setContext] = useState<{
+    id: number;
     path: string;
     anchor: FileMenuAnchor;
     menu?: ContextMenu;
   } | null>(null);
+  const fileMenuId = useRef(0);
   const [recovery, setRecovery] = useState<Snapshot[] | null>(null);
   const [pluginList, setPluginList] = useState<{ manifest: PluginManifest; code: string }[]>([]),
     [enabledPlugins, setEnabledPlugins] = useState<string[]>([]),
@@ -2861,7 +2863,7 @@ export function App() {
           const menu = new ContextMenu();
           for (const controller of pluginStops.current.values())
             controller.triggerWorkspaceEvent?.('file-menu', [menu, path, 'file-explorer']);
-          setContext({ path, anchor, menu });
+          setContext({ id: ++fileMenuId.current, path, anchor, menu });
         },
         onDropFile: (from: string, folder: string) =>
           renamePath(from, folder + '/' + from.split('/').pop()),
@@ -3637,8 +3639,10 @@ export function App() {
       )}
       {context && (
         <FileContextMenu
+          key={context.id}
           anchor={context.anchor}
-          close={() => setContext(null)}
+          close={() => setContext((current) => (current?.id === context.id ? null : current))}
+          isCurrent={() => fileMenuId.current === context.id}
           items={[
             { label: 'Open', icon: <FileText />, run: () => open(context.path) },
             ...(!nativeAndroid
