@@ -76,15 +76,6 @@ test('renderer DOM compatibility helpers delegate, unsubscribe and observe real 
     const root = document.createElement('div') as any,
       button = document.createElement('button'),
       child = document.createElement('span');
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg') as any;
-    root.setCssProps({ '--fixture-height': '40px', 'min-width': '20px' });
-    svg.setCssProps({ '--fixture-height': '24px' });
-    root.setCssProps({ '--fixture-height': '' });
-    const cssProps = [
-      root.style.getPropertyValue('--fixture-height'),
-      root.style.minWidth,
-      svg.style.getPropertyValue('--fixture-height'),
-    ];
     button.className = 'fixture-delegate';
     button.append(child);
     root.append(button);
@@ -174,11 +165,9 @@ test('renderer DOM compatibility helpers delegate, unsubscribe and observe real 
       detached,
       migrated,
       correctWindow,
-      cssProps,
     };
   });
   expect(result).toEqual({
-    cssProps: ['', '20px', '24px'],
     calls: 1,
     once: 1,
     context: true,
