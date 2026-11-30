@@ -3332,6 +3332,11 @@ export function App() {
                       </IconButton>
                     </div>
                   )}
+                  <span
+                    id="plugin-markdown-actions"
+                    className="ui:empty:hidden"
+                    hidden={!activeNote || !isNote(activeNote.path)}
+                  />
                   <IconButton label="More actions" onClick={() => setPalette('commands')}>
                     <MoreHorizontal size={19} />
                   </IconButton>

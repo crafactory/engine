@@ -77,6 +77,13 @@ async function start() {
   } catch {}
   activeUnsafeEval = unsafeEvalEnabled;
   activeNativePlugins = nativePluginsEnabled && !development;
+  if (activeNativePlugins) {
+    // Obsidian plugins can synchronously query whether its CLI is enabled.
+    // Engine does not implement that CLI; answer immediately without running anything.
+    ipcMain.on('cli', (event) => {
+      event.returnValue = false;
+    });
+  }
   protocol.handle('engine', async (request) => {
     const url = new URL(request.url);
     if (url.hostname !== 'app') return new Response('Forbidden', { status: 403 });

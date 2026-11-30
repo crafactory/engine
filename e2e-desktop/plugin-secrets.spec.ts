@@ -68,7 +68,7 @@ test('OS keychain round trips synthetic data after restart without mixing vaults
   }
 });
 
-test('pinned Copilot reaches command registration with shared memory and an OS keychain', async () => {
+test('pinned Copilot opens Quick Chat and BYOK settings with an OS keychain', async () => {
   test.skip(
     !process.env.ENGINE_TEST_OS_KEYCHAIN || !process.env.ENGINE_PLUGIN_CORPUS,
     'Requires an isolated OS keychain and verified upstream input',
@@ -109,11 +109,17 @@ test('pinned Copilot reaches command registration with shared memory and an OS k
       ).toBe(true);
       // Startup emits these markers in a burst; listen on CDP before enabling the plugin.
       const signals = new Set<string>();
+      const diagnostics: string[] = [];
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Runtime.enable');
       cdp.on('Runtime.consoleAPICalled', (event) => {
         const text = event.args[0]?.value;
         if (typeof text === 'string' && text.startsWith(`[compat:${id}] `)) signals.add(text);
+        if (event.type === 'error' || event.type === 'warning')
+          diagnostics.push(event.args.map((arg) => arg.description ?? arg.value).join(' '));
+      });
+      cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
+        diagnostics.push(exceptionDetails.exception?.description ?? exceptionDetails.text);
       });
       await page.evaluate((plugin) => Object.assign(window, { __ENGINE_TRACE_COMPAT: plugin }), id);
       await page.getByTestId('file-Test.md').click();
@@ -130,8 +136,41 @@ test('pinned Copilot reaches command registration with shared memory and an OS k
             `[compat:${id}] Plugin.addCommand`,
           ]),
         );
-      // This intentionally does not certify that Copilot finished enabling or can send chat.
-      // The standalone Electron helper closes the CDP session with the process.
+      const enabled = page.getByRole('switch', { name: 'Enable ' + name, exact: true });
+      const result = await Promise.race([
+        expect(enabled)
+          .toBeChecked()
+          .then(
+            () => 'enabled',
+            (error) => String(error),
+          ),
+        new Promise<string>((resolve) => setTimeout(() => resolve('enable timed out'), 6500)),
+      ]);
+      expect(result, diagnostics.join('\n')).toBe('enabled');
+      await page.getByTestId('settings-close').click();
+      const action = page
+        .locator('#plugin-markdown-actions')
+        .getByRole('button', { name: 'Open Copilot Agent Chat with this note', exact: true });
+      await expect(action).toBeVisible();
+      await page.getByRole('button', { name: 'Command palette', exact: true }).click();
+      await page.getByTestId('palette-input').fill('Open Copilot Quick Chat window');
+      const quickChat = page.getByRole('option', { name: /Open Copilot Quick Chat window/ });
+      await expect(quickChat, diagnostics.join('\n')).toBeVisible();
+      await quickChat.click();
+      await expect(
+        page.locator('#plugin-views [contenteditable="true"]'),
+        diagnostics.join('\n'),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await page.getByRole('button', { name: 'Plugin settings Copilot', exact: true }).click();
+      await expect(
+        page.getByText('BYOK', { exact: true }).first(),
+        diagnostics.join('\n'),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Community plugins', exact: true }).click();
+      await enabled.click();
+      await expect(enabled).not.toBeChecked();
+      await expect(action).toHaveCount(0);
     });
   } finally {
     await fs.rm(work, { recursive: true, force: true });

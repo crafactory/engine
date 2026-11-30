@@ -80,6 +80,11 @@ export interface CompatHost {
     editorExtension(extension: unknown): () => void;
     updateOptions(): void;
     ribbonIcon?(icon: string, title: string, callback: (event: MouseEvent) => void): HTMLElement;
+    markdownAction?(
+      icon: string,
+      title: string,
+      callback: (event: MouseEvent) => unknown,
+    ): HTMLElement;
     registerView(type: string, factory: (leaf: any) => any): () => void;
     registerExtensions?(extensions: string[], viewType: string): () => void;
     editorSuggest?(suggest: unknown): () => void;
@@ -1011,6 +1016,10 @@ export function createCompatibilityRuntime(
     }
     getViewType() {
       return 'markdown';
+    }
+    addAction(icon: string, title: string, callback: (event: MouseEvent) => unknown) {
+      if (!host.ui?.markdownAction) return unsupported('MarkdownView.addAction');
+      return host.ui.markdownAction(icon, title, callback);
     }
     getMode() {
       return snapshot.editor ? 'source' : 'preview';
