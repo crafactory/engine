@@ -554,6 +554,9 @@ export function installDomHelpers(realm: Window = globalThis.window) {
     getCssPropertyValue(this: HTMLElement, name: string) {
       return getComputedStyle(this).getPropertyValue(name);
     },
+    setCssProps(this: HTMLElement | SVGElement, props: Record<string, string>) {
+      for (const [name, value] of Object.entries(props)) this.style.setProperty(name, value);
+    },
     addClass(this: HTMLElement, ...names: unknown[]) {
       this.classList.add(...classNames(names));
     },
@@ -628,6 +631,7 @@ export function installDomHelpers(realm: Window = globalThis.window) {
     'setText',
     'getText',
     'getCssPropertyValue',
+    'setCssProps',
     'find',
     'findAll',
     'findAllSelf',
@@ -694,6 +698,7 @@ export function createDomAdapters(
     hoverSources = new Map<string, { display: string; defaultMod: boolean }>(),
     basesFactories = new Map<string, (controller: QueryController) => unknown>();
   const viewMounts = new WeakMap<WorkspaceLeaf, symbol>();
+  const markdownActionEvents = new AbortController();
   const processors = new Set<ReturnType<typeof registerPostProcessor>>();
   let processorsStopped = false;
   /** Keep registration handles private to this plugin and remove them after disposal. */
@@ -2390,6 +2395,22 @@ export function createDomAdapters(
       resources.add(el);
       return el;
     },
+    markdownAction(icon: string, title: string, callback: (event: MouseEvent) => unknown) {
+      const toolbar = document.getElementById('plugin-markdown-actions');
+      if (!toolbar) return unsupported('MarkdownView.addAction');
+      const button = element(
+        'button',
+        toolbar,
+        'icon-button clickable-icon ui:inline-flex ui:size-8 ui:items-center ui:justify-center ui:rounded-md ui:hover:bg-accent ui:focus-visible:ring-[3px] ui:focus-visible:ring-ring/50 ui:[&_svg]:size-4',
+      );
+      button.setAttribute('type', 'button');
+      button.setAttribute('aria-label', title);
+      button.title = title;
+      setIcon(button, icon);
+      button.addEventListener('click', safe(callback), { signal: markdownActionEvents.signal });
+      resources.add(button);
+      return button;
+    },
     ribbonIcon(icon: string, title: string, callback: (event: MouseEvent) => void) {
       if (
         typeof icon !== 'string' ||
@@ -2688,6 +2709,7 @@ export function createDomAdapters(
     async dispose() {
       document.removeEventListener('keydown', dispatchKey);
       document.removeEventListener('focusin', editorFocused);
+      markdownActionEvents.abort();
       focusedEditor = null;
       for (const menu of [...menus]) menu.hide();
       menus.clear();
