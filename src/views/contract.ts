@@ -4,6 +4,7 @@
  * is not imported by the kernel or any native service provider.
  */
 import type { ComponentType } from 'react';
+import type { FileMenuAnchor } from './FileContextMenu';
 import type { Entry, Note, Settings } from '../types';
 import type { PagePreviewService } from '../services/page-preview';
 import type { ViewContribution } from '../services/views';
@@ -109,7 +110,7 @@ export interface PanelViewProps {
   childrenFor?: (parent: string) => Entry[];
   onToggleFolder?: (path: string) => void;
   onOpenFile?: (path: string) => void;
-  onFileContextMenu?: (path: string, x: number, y: number) => void;
+  onFileContextMenu?: (path: string, anchor: FileMenuAnchor) => void;
   onDropFile?: (from: string, folder: string) => void;
   onCollapseAll?: () => void;
   onFileSortChange?: (sort: string) => void;
