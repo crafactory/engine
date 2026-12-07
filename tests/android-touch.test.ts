@@ -1,8 +1,59 @@
-import { describe, expect, it } from 'vitest';
-import { webViewBounds, nativeTouchPoint } from '../scripts/android-touch.mjs';
+import { describe, expect, it, vi } from 'vitest';
+import { webViewBounds, nativeTouchPoint, readTouchHierarchy } from '../scripts/android-touch.mjs';
 
 const node = (app = 'com.crafactory.engine', bounds = '[0,126][1080,2328]') =>
   `<node class="android.webkit.WebView" package="${app}" bounds="${bounds}" />`;
+
+const dumpPath = '/sdcard/engine-acceptance-window.xml';
+const hierarchy = `<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><hierarchy rotation="0">${node()}</hierarchy>`;
+const killed = Object.assign(new Error('Killed'), {
+  status: 137,
+  stdout: `UI hierchary dumped to: ${dumpPath}\n`,
+});
+
+describe('fresh Android touch hierarchies', () => {
+  it('uses the completed snapshot when UIAutomator dies during shutdown', () => {
+    const shell = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        throw killed;
+      })
+      .mockReturnValueOnce(hierarchy);
+    const warn = vi.fn();
+    expect(readTouchHierarchy(shell, warn)).toBe(hierarchy);
+    expect(shell).toHaveBeenNthCalledWith(1, `rm -f ${dumpPath} && uiautomator dump ${dumpPath}`);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('complete touch snapshot'));
+  });
+  it('retries a killed partial dump and reads only the next fresh snapshot', () => {
+    const shell = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        throw killed;
+      })
+      .mockReturnValueOnce(hierarchy.replace('</hierarchy>', ''))
+      .mockReturnValueOnce('')
+      .mockReturnValueOnce(hierarchy);
+    expect(readTouchHierarchy(shell, vi.fn())).toBe(hierarchy);
+    expect(shell.mock.calls[2]).toEqual(shell.mock.calls[0]);
+  });
+  it('fails closed after three kills with no snapshot', () => {
+    const shell = vi.fn((command) => {
+      if (command.includes('uiautomator')) throw killed;
+      return '';
+    });
+    expect(() => readTouchHierarchy(shell, vi.fn())).toThrow('after 3 attempts');
+    expect(shell).toHaveBeenCalledTimes(6);
+  });
+  it('does not recover other shell failures or an incomplete successful dump', () => {
+    const offline = Object.assign(new Error('device offline'), { status: 1 });
+    const shell = vi.fn(() => {
+      throw offline;
+    });
+    expect(() => readTouchHierarchy(shell, vi.fn())).toThrow(offline);
+    expect(shell).toHaveBeenCalledTimes(1);
+    expect(() => readTouchHierarchy(() => '', vi.fn())).toThrow('complete touch hierarchy');
+  });
+});
 
 describe('physical Android WebView touch coordinates', () => {
   it('includes the native system-bar offset for short property fields', () => {

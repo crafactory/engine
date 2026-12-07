@@ -12,7 +12,7 @@ import { imeInputViewVisible, launcherAnrVisible } from './android-ime-state.mjs
 import { composeNative } from './android-compose.mjs';
 import { acceptProperties } from './android-properties.mjs';
 import { acceptLiveTable } from './android-live-table.mjs';
-import { webViewBounds, nativeTouchPoint } from './android-touch.mjs';
+import { webViewBounds, nativeTouchPoint, readTouchHierarchy } from './android-touch.mjs';
 
 const APP = 'com.crafactory.engine',
   APK = path.resolve('android/app/build/outputs/apk/debug/app-debug.apk');
@@ -83,9 +83,7 @@ async function keyboardVisibility() {
 }
 async function nativeTap(locator) {
   await locator.scrollIntoViewIfNeeded();
-  const dumpPath = '/sdcard/engine-acceptance-window.xml';
-  shell(`rm -f ${dumpPath}; uiautomator dump ${dumpPath}`);
-  const xml = shell(`cat ${dumpPath}`);
+  const xml = readTouchHierarchy(shell);
   await fs.writeFile(path.join(output, 'touch-window-latest.xml'), xml);
   const bounds = webViewBounds(xml, APP);
   const rect = await locator.boundingBox(),
