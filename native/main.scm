@@ -1,10 +1,10 @@
 (import (scheme base) (scheme cxr) (scheme file) (scheme process-context)
         (only (npl fs) fs-realpath fs-exists? path-dirname path-basename path-join)
         (only (npl string) string-prefix? string-suffix?)
-        (npl ui) (fieldbook showcase) (engine vault) (engine desktop))
+        (npl ui) (engine vault) (engine desktop))
 
-(define width 1120)
-(define height 720)
+(define width 1360)
+(define height 820)
 
 (define (capture-path book output)
   (let* ((path (path-join (fs-realpath (path-dirname output)) (path-basename output)))
@@ -31,15 +31,16 @@
 
 (let ((args (cdr (command-line))))
   (cond ((or (null? args) (and (= (length args) 1) (not (string-prefix? "--" (car args)))))
-         (set-theme! (studio-palette "Graphite" #f))
-         (ui-run "Crafactory Engine | Native vault reader" width height
+         (set-theme! (engine-palette #f))
+         (ui-run "Crafactory Engine" width height
                  (engine-view (and (pair? args) (vault-open (car args))) #f)))
         ((and (= (length args) 4) (string=? (car args) "--headless")
-              (member (cadr args) '("light" "dark")))
+              (member (cadr args) '("light" "dark" "compact")))
          (let* ((dark? (string=? (cadr args) "dark"))
                 (book (vault-open (caddr args)))
                 (output (capture-path book (car (cdddr args)))))
-           (set-theme! (studio-palette "Graphite" dark?))
+           (when (string=? (cadr args) "compact") (set! width 850) (set! height 720))
+           (set-theme! (engine-palette dark?))
            (signal-set! window-size-signal (vector width height))
            (write-ppm output (ui-run-headless-frame width height (engine-view book dark?)))))
-        (else (error "Usage: engine-native [VAULT] | --headless light|dark VAULT NEW-OUTPUT.ppm"))))
+        (else (error "Usage: engine-native [VAULT] | --headless light|dark|compact VAULT NEW-OUTPUT.ppm"))))

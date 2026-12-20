@@ -1,8 +1,16 @@
 (define-record-type <vault>
-  (make-vault root notes)
+  (make-vault root notes exact folded stems names)
   vault?
   (root vault-root)
-  (notes vault-notes))
+  (notes vault-notes)
+  (exact vault-exact)
+  (folded vault-folded)
+  (stems vault-stems)
+  (names vault-names))
+
+(define (lookup table key) (hash-table-ref/default table key #f))
+(define (remember! table key path)
+  (hash-table-set! table key (if (lookup table key) 'ambiguous path)))
 
 (define note-byte-limit (* 4 1024 1024))
 
@@ -10,7 +18,7 @@
   (and (> (string-length name) 0)
        (not (char=? (string-ref name 0) #\.))
        (not (or (string-index name #\/) (string-index name #\\)
-                (string-index name #\:) (string-index name (integer->char 0))))))
+                (string-index name (integer->char 0))))))
 
 (define (markdown-path? path)
   (or (string-suffix-ci? ".md" path) (string-suffix-ci? ".markdown" path)))
@@ -49,10 +57,23 @@
     (unless (and stat (eq? (fs-stat-type stat) 'directory))
       (error "Choose a Vault directory"))
     (walk root "" 0)
-    (make-vault root (list-sort string<? notes))))
+    (let ((exact (make-hash-table string=?)) (folded (make-hash-table string=?))
+          (stems (make-hash-table string=?)) (names (make-hash-table string=?)))
+      (for-each
+        (lambda (path)
+          (let* ((stem (substring path 0 (string-index-right path #\.)))
+                 (slash (string-index-right path #\/))
+                 (base (if slash (substring path (+ slash 1) (string-length path)) path)))
+            (hash-table-set! exact path path)
+            (remember! folded (string-foldcase path) path)
+            (remember! stems (string-foldcase stem) path)
+            (remember! names (string-append "/" (string-foldcase base)) path)
+            (remember! names (string-foldcase (note-title path)) path)))
+        notes)
+      (make-vault root (list-sort string<? notes) exact folded stems names))))
 
 (define (vault-note-file vault relative)
-  (unless (member relative (vault-notes vault)) (error "Not an indexed note" relative))
+  (unless (lookup (vault-exact vault) relative) (error "Not an indexed note" relative))
   ;; Recheck every component: an entry can have changed since we indexed it.
   (let step ((directory (vault-root vault)) (parts (path-parts relative)))
     (let* ((path (path-join directory (car parts)))
@@ -93,7 +114,10 @@
         (let scan ((notes (vault-notes vault)) (left (* 16 1024 1024))
                    (attempts 512) (matches '()) (partial? #f))
           (cond ((null? notes) (values (reverse matches) partial?))
-                ((or (= attempts 0) (<= left 0)) (values (reverse matches) #t))
+                ((or (= attempts 0) (<= left 0))
+                 (values (append (reverse matches)
+                                 (filter (lambda (path) (string-contains-ci path query)) notes))
+                         #t))
                 (else
                  (let ((note (car notes)))
                    (let-values
@@ -123,28 +147,61 @@
          (fragment (and hash (substring raw (+ hash 1) (string-length raw))))
          (target (if hash (substring raw 0 hash) raw))
          (name (if (string-prefix? "./" target) (substring target 2 (string-length target)) target))
-         (paths (vault-notes vault))
          (slash (string-index-right source #\/))
          (parent (if slash (substring source 0 (+ slash 1)) "")))
-    (define (only-match pred)
-      (let ((matches (filter pred paths)))
-        (and (pair? matches) (null? (cdr matches)) (car matches))))
-    (define (by-path candidate)
-      (or (and (member candidate paths) candidate)
-          (only-match (lambda (p) (string-ci=? p candidate)))))
-    (define (with-extensions p)
-      (or (by-path p)
-          (and (not (markdown-path? p))
-               (or (by-path (string-append p ".md")) (by-path (string-append p ".markdown"))))))
+    (define (path-candidate p)
+      (if (markdown-path? p)
+          (or (lookup (vault-exact vault) p) (lookup (vault-folded vault) (string-foldcase p)))
+          (lookup (vault-stems vault) (string-foldcase p))))
     (let ((path
-            (cond ((string=? name "") (and fragment (string=? target "") (member source paths) source))
+            (cond ((string=? name "") (and fragment (string=? target "") (lookup (vault-exact vault) source)))
                   ((not (let loop ((parts (path-parts name)))
                           (or (null? parts)
                               (and (visible-component? (car parts)) (loop (cdr parts)))))) #f)
-                  (else (or (with-extensions name) (with-extensions (string-append parent name))
+                  (else (or (path-candidate name) (path-candidate (string-append parent name))
                             (and (not (string-index name #\/))
-                                 (only-match (lambda (p) (string-ci=? (note-title p) (note-title name))))))))))
-      (and path (cons path fragment)))))
+                                 (if (markdown-path? name)
+                                     ;; Preserve the explicit extension for a unique basename match.
+                                     (lookup (vault-names vault) (string-append "/" (string-foldcase name)))
+                                     (lookup (vault-names vault) (string-foldcase (note-title name))))))))))
+      (and (string? path) (cons path fragment)))))
+
+;; The relation index is intentionally bounded, and read errors show as partial.
+(define (vault-link-index vault)
+  (let scan ((paths (vault-notes vault)) (attempts 128) (left (* 256 1024))
+             (out '()) (partial? #f))
+    (cond ((null? paths) (cons (reverse out) partial?))
+          ((or (= attempts 0) (<= left 0)) (cons (reverse out) #t))
+          (else
+           (let ((from (car paths)))
+             (let-values
+               (((bytes targets skipped?)
+                 (guard (_ (else (values 0 '() #t)))
+                   (let-values (((path size) (vault-note-file vault from)))
+                     (if (> size left) (values 0 '() #t)
+                         (let ((data (read-note path left)))
+                           (if (not data) (values left '() #t)
+                               (let ((blocks (studio-knowledge-blocks
+                                               (note-markdown-body (utf8->string data)) from)))
+                                 (values (bytevector-length data)
+                                         (studio-wiki-targets blocks) #f)))))))))
+               (let* ((seen (make-hash-table string=?))
+                      (links
+                        (let build ((raw targets) (out '()))
+                          (if (null? raw) out
+                              (let* ((target (vault-resolve-wiki vault from (car raw)))
+                                     (to (and target (car target))))
+                                (if (or (not to) (equal? to from) (lookup seen to))
+                                    (build (cdr raw) out)
+                                    (begin
+                                      (hash-table-set! seen to #t)
+                                      (build (cdr raw) (cons to out)))))))))
+                 (scan (cdr paths) (- attempts 1) (- left bytes)
+                       (if (null? links) out (cons (cons from links) out))
+                       (or partial? skipped?)))))))))
+
+(define (vault-backlinks index path)
+  (map car (filter (lambda (entry) (member path (cdr entry))) (car index))))
 
 ;; Recognize a closed YAML header at the top without interpreting YAML.
 ;; Do not hide a thematic break or any other content if there is no closer.

@@ -27,7 +27,7 @@ jobs:
         id: sdk
         with:
           version: master
-      - name: Test, build and capture the Linux Vault reader
+      - name: Test, build and capture the Linux Vault workspace
         env:
           NPL_TOOLCHAIN: ${{ steps.sdk.outputs.toolchain-path }}
         run: bash native/verify-linux.sh

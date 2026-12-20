@@ -16,7 +16,8 @@
   (let ((book (vault-open fixtures)))
     (test-equal "canonical root" (fs-realpath fixtures) (vault-root book))
     (test-equal "only visible Markdown files in stable path order"
-                '("00 Home.md" "Projects/Policy.markdown" "Projects/Storage.md" "Reference/项目.md")
+                '("00 Home.md" "Projects/Policy.markdown" "Projects/Storage.md" "Reference/项目.md"
+                  "Research/Interviews/Field sessions.md" "Research/Working principles.md")
                 (vault-notes book))
     (test-equal "search path case-insensitively" '("Projects/Storage.md")
                 (vault-search-paths book " projects/STORAGE "))
@@ -41,6 +42,10 @@
                 (vault-resolve-wiki book source "#^block-id"))
     (test-equal "unique Unicode basename" '("Reference/项目.md" . #f)
                 (vault-resolve-wiki book source "项目"))
+    (test-equal "explicit basename keeps its extension" '("Reference/项目.md" . #f)
+                (vault-resolve-wiki book source "项目.md"))
+    (test-assert "explicit basename does not select a different extension"
+                 (not (vault-resolve-wiki book source "项目.markdown")))
     (for-each
       (lambda (path) (test-assert "unsafe or unknown Wiki target is inert"
                         (not (vault-resolve-wiki book source path))))
@@ -50,6 +55,38 @@
               "# Title\r\n" (note-markdown-body (string-append (string (integer->char #xfeff))
                                                    "---\r\ntags: []\r\n---\r\n# Title\r\n")))
   (test-equal "unclosed frontmatter keeps content" "---\n# Title" (note-markdown-body "---\n# Title")))
+
+(test-group "Bounded relation index and Wiki ambiguity"
+  (let* ((book (vault-open fixtures)) (index (vault-link-index book)))
+    (test-assert "small fixture index is complete" (not (cdr index)))
+    (test-equal "nested Markdown links and duplicates produce unique incoming notes"
+                '("00 Home.md" "Research/Interviews/Field sessions.md")
+                (vault-backlinks index "Projects/Storage.md")))
+  (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
+                   (if (file-exists? "native/package.meta") "native/build" "build")))
+         (work (path-join root "vault-large-index-test")))
+    (define (write-note path text)
+      (call-with-output-file (path-join work path) (lambda (p) (write-string text p))))
+    (dynamic-wind
+      (lambda () (make-directory* root) (fs-make-directory work))
+      (lambda ()
+        (do ((i 0 (+ i 1))) ((= i 512))
+          (write-note (string-append "A" (number->string i) ".md") ""))
+        (write-note "Proposal: North.md" "# Proposal")
+        (write-note "Twin.md" "")
+        (write-note "Twin.markdown" "")
+        (let ((book (vault-open work)))
+          (test-equal "colon in a Linux filename and Wiki link" '("Proposal: North.md" . #f)
+                      (vault-resolve-wiki book "A0.md" "Proposal: North"))
+          (test-assert "extensionless ambiguous targets stay unresolved"
+                       (not (vault-resolve-wiki book "A0.md" "Twin")))
+          (test-equal "explicit extension disambiguates" '("Twin.md" . #f)
+                      (vault-resolve-wiki book "A0.md" "Twin.md"))
+          (test-assert "relationship file cap is reported" (cdr (vault-link-index book)))
+          (let-values (((paths incomplete?) (vault-search-text book "Proposal: North")))
+            (test-equal "path match survives exhausted content scan" '("Proposal: North.md") paths)
+            (test-assert "truncated content scan is reported" incomplete?))))
+      (lambda () (delete-directory* work)))))
 
 (test-group "No implicit writes, no symlink traversal"
   (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")

@@ -28,9 +28,11 @@ npl --manifest native/package.meta --locked test
 # The multi-package tool is compiled from source, as in mynpl's Fieldbook CI.
 npl --manifest native/package.meta --locked build engine-native --no-precompile -o "$output/engine-native"
 vault="$root/native/tests/fixtures/vault"
-for theme in light dark; do
+for theme in light dark compact; do
   "$output/engine-native" --headless "$theme" "$vault" "$output/vault-$theme.ppm"
-  test "$(wc -c < "$output/vault-$theme.ppm")" -eq 2419216
+  expected=3345616
+  if [[ "$theme" == compact ]]; then expected=1836015; fi
+  test "$(wc -c < "$output/vault-$theme.ppm")" -eq "$expected"
 done
 if "$output/engine-native" --headless light "$vault" "$vault/unsafe-output.ppm"; then
   echo 'Headless capture unexpectedly accepted an output inside the Vault.' >&2

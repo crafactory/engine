@@ -8,6 +8,8 @@
     (path ".deps/mynpl/examples/fieldbook"))
   (libraries
     ((engine vault) "lib/engine/vault.sld")
+    ((engine widgets) "lib/engine/widgets.sld")
+    ((engine article) "lib/engine/article.sld")
     ((engine desktop) "lib/engine/desktop.sld"))
   (tools (engine-native "main.scm"))
   (tests "tests/vault-test.scm" "tests/desktop-test.scm"))

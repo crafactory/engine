@@ -41,9 +41,10 @@ The browser preview has no durable storage and is not the desktop product. It in
 
 ### Native Linux Vault preview
 
-The [NPL/mynpl preview](native/README.md) runs alongside the Electron app. It can
-open an existing Vault read-only, search Markdown notes and follow Wiki links.
-It is a development build, not a replacement for the editor or plugin runtime.
+The [NPL/mynpl preview](native/README.md) runs alongside the Electron app. It opens
+existing Vaults read-only in a three-pane workspace with a file tree, search,
+tabbed reading, an outline, and backlinks. It is a development build, not a
+replacement for the editor or plugin runtime.
 
 ### Android pilot
 
