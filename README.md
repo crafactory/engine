@@ -39,6 +39,12 @@ npx electron . --vault /absolute/path/to/vault
 
 The browser preview has no durable storage and is not the desktop product. It intentionally resets when reloaded. Desktop vault operations use Electron's restricted preload bridge; the Android pilot uses a separate app-private Capacitor bridge.
 
+### Native Linux Vault preview
+
+The [NPL/mynpl preview](native/README.md) runs alongside the Electron app. It can
+open an existing Vault read-only, search Markdown notes and follow Wiki links.
+It is a development build, not a replacement for the editor or plugin runtime.
+
 ### Android pilot
 
 Android reuses the React DOM editor and plugin UI through Capacitor, rather than a React

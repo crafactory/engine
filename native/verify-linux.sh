@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+mynpl="$(bash native/bootstrap-mynpl.sh)"
+toolchain="${NPL_TOOLCHAIN:-$(dirname "$(dirname "$(command -v npl)")")}"
+test -r "$toolchain/include/npl/npl.h"
+
+mkdir -p native/build
+output="$(mktemp -d "$root/native/build/verify.XXXXXXXX")"
+export NPL_NATIVE_LINK=shared
+export NPL_NATIVE_PATH="$mynpl/lib/npl/native${NPL_NATIVE_PATH:+:$NPL_NATIVE_PATH}"
+export LD_LIBRARY_PATH="$toolchain/lib/npl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export ENGINE_NATIVE_TEST_TMP="$output"
+if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then
+  export XDG_RUNTIME_DIR="$output/xdg"
+  mkdir -m 700 "$XDG_RUNTIME_DIR"
+fi
+
+"$mynpl/tools/fetch_wgpu_native.sh"
+cmake -S "$mynpl" -B "$root/native/build/mynpl" -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DNPL_PREFIX="$toolchain"
+cmake --build "$root/native/build/mynpl" --parallel 2
+test -s "$mynpl/lib/npl/native/libnpl_ui.so"
+
+npl --manifest native/package.meta --locked test
+# The multi-package tool is compiled from source, as in mynpl's Fieldbook CI.
+npl --manifest native/package.meta --locked build engine-native --no-precompile -o "$output/engine-native"
+vault="$root/native/tests/fixtures/vault"
+for theme in light dark; do
+  "$output/engine-native" --headless "$theme" "$vault" "$output/vault-$theme.ppm"
+  test "$(wc -c < "$output/vault-$theme.ppm")" -eq 2419216
+done
+if "$output/engine-native" --headless light "$vault" "$vault/unsafe-output.ppm"; then
+  echo 'Headless capture unexpectedly accepted an output inside the Vault.' >&2
+  exit 1
+fi
+test ! -e "$vault/unsafe-output.ppm"
+printf 'Native Vault verification artifacts: %s\n' "$output"
