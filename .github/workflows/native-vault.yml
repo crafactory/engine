@@ -2,10 +2,10 @@ name: Native Vault
 
 on:
   pull_request:
-    paths: ['native/**', '.github/workflows/native-vault.yml']
+    paths: ['native/**', 'pkgs/**', '.github/workflows/native-vault.yml']
   push:
     branches: [main]
-    paths: ['native/**', '.github/workflows/native-vault.yml']
+    paths: ['native/**', 'pkgs/**', '.github/workflows/native-vault.yml']
   workflow_dispatch:
 
 concurrency:

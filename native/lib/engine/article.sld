@@ -1,7 +1,5 @@
 (define-library (engine article)
-  (export markdown-headings document-title article-blocks article-section)
-  (import (scheme base) (scheme char) (npl ui) (engine widgets) (mynpl markdown)
-          (only (npl ui native) ui-text-measure)
-          (only (npl string) string-join)
-          (only (npl list) take drop))
-  (include "article.scm"))
+  (export article-blocks)
+  (import (scheme base) (engine widgets) (crafactory article-renderer))
+  (begin
+    (define article-blocks (make-markdown-renderer tone txt caps line compact pill))))

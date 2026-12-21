@@ -19,8 +19,9 @@ bash native/verify-linux.sh
 ```
 
 The script fetches the exact merged mynpl revision in `native/mynpl.rev`, builds
-the UI library, runs locked NPL tests, builds `engine-native` and captures
-wide light, wide dark, compact light, local map and quick-open frames with the
+the UI library, runs locked NPL tests for six subpackages and the workspace,
+builds `engine-native` and captures wide light, wide dark, compact light,
+local map, quick-open and light/dark Canvas frames with the
 tracked Northstar fixture Vault. It prints a unique
 `native/build/verify.*` directory containing the binary and the frames. To start
 the desktop app, run the printed binary with an optional Vault directory:
@@ -52,6 +53,14 @@ without a persistent address field. There is no OS folder chooser yet.
   directions share one node, and fragments on the same note do not add extra
   nodes. Click a neighbor to open and recenter on it; Back restores the
   previous note and map. It is not a full-Vault graph.
+- **Path:** In the right pane, enter a target note title or Vault-relative
+  path and choose **Find path**. It follows outgoing Wiki links from the
+  current note, up to 8 hops and 256 visited nodes. Each returned hop opens
+  that note. A partial result is not proof that no path exists.
+- **Canvas:** Choose **CV** on the left rail and open a `.canvas` file.
+  The native preview draws a fitted viewport with text, file, link and group
+  nodes plus their connections. Select a card for its label; a file card can
+  open an indexed Vault document. The preview does not fetch link targets.
 - **Focus and compact windows:** **Focus** hides both side panes; the left rail
   can restore navigation directly. At narrow sizes, **Context** opens the
   right pane on demand and replaces the Explorer when there is not room for
@@ -59,8 +68,8 @@ without a persistent address field. There is no OS folder chooser yet.
 
 ## Behavior and boundaries
 
-- **Read only:** Indexes regular `.md` and `.markdown` notes, including nested
-  and Unicode paths. Hidden entries, non-Markdown files and links are skipped.
+- **Read only:** Indexes regular `.md` and `.markdown` notes and `.canvas` boards,
+  including nested and Unicode paths. Hidden entries, unsupported files and symlinks are skipped.
   Opening a Vault does not initialize directories or write metadata. The
   screenshot tool refuses to write inside the opened Vault or over an existing
   file. This is a local desktop reader, not an isolation boundary against a
@@ -83,7 +92,11 @@ without a persistent address field. There is no OS folder chooser yet.
   backlinks. Incomplete results are marked in Context; outgoing links come from
   the full parsed current note. Very long lists and note bodies are bounded in
   the UI. Reopen the Vault to refresh the index.
+- **Canvas compatibility:** Preview input is capped at 1 MiB, 512 nodes and
+  1,024 edges. Invalid geometry, duplicate IDs and missing edge endpoints
+  produce an error. Custom colors, rendered Markdown inside cards, attachments,
+  zoom/pan, editing and saving are not part of this preview.
 
-The next slice is editing and atomic save with conflict detection, followed by
-file-byte and Electron round-trip checks. No plugin runtime, write path, or
+See the [development handbook](DEVELOPMENT.md) for subpackage boundaries and
+the Base, Dataview and editing sequence. No plugin runtime, write path or
 native installer is included here.

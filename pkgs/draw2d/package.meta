@@ -1,0 +1,6 @@
+(package
+  (schema-version 3)
+  (name crafactory-draw2d)
+  (version "0.1.0")
+  (libraries ((crafactory draw2d) "lib/crafactory/draw2d.sld"))
+  (tests "tests/draw-test.scm"))

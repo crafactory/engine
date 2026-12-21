@@ -24,11 +24,14 @@ cmake -S "$mynpl" -B "$root/native/build/mynpl" -G Ninja \
 cmake --build "$root/native/build/mynpl" --parallel 2
 test -s "$mynpl/lib/npl/native/libnpl_ui.so"
 
+for package in vault-store knowledge-graph document article-renderer draw2d canvas; do
+  npl --manifest "pkgs/$package/package.meta" --locked test
+done
 npl --manifest native/package.meta --locked test
 # The multi-package tool is compiled from source, as in mynpl's Fieldbook CI.
 npl --manifest native/package.meta --locked build engine-native --no-precompile -o "$output/engine-native"
 vault="$root/native/tests/fixtures/vault"
-for theme in light dark compact map quick; do
+for theme in light dark compact map quick canvas canvas-dark; do
   "$output/engine-native" --headless "$theme" "$vault" "$output/vault-$theme.ppm"
   expected=3345616
   if [[ "$theme" == compact ]]; then expected=1836015; fi

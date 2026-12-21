@@ -1,0 +1,5 @@
+(define-library (crafactory article-renderer)
+  (export make-markdown-renderer)
+  (import (scheme base) (scheme char) (npl ui) (mynpl markdown) (crafactory document)
+          (only (npl ui native) ui-text-measure))
+  (include "article-renderer.scm"))

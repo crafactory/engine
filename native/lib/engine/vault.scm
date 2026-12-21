@@ -1,7 +1,7 @@
 (define-record-type <vault>
-  (make-vault root notes exact folded stems names)
+  (make-vault store notes exact folded stems names)
   vault?
-  (root vault-root)
+  (store vault-store)
   (notes vault-notes)
   (exact vault-exact)
   (folded vault-folded)
@@ -14,14 +14,19 @@
 
 (define note-byte-limit (* 4 1024 1024))
 
+(define (vault-root vault) (store-root (vault-store vault)))
+(define (vault-canvases vault) (store-paths (vault-store vault) 'canvas))
+(define (vault-note? vault path) (store-member? (vault-store vault) path 'note))
+(define (vault-canvas? vault path) (store-member? (vault-store vault) path 'canvas))
+
+(define (markdown-path? path)
+  (or (string-suffix-ci? ".md" path) (string-suffix-ci? ".markdown" path)))
+
 (define (visible-component? name)
   (and (> (string-length name) 0)
        (not (char=? (string-ref name 0) #\.))
        (not (or (string-index name #\/) (string-index name #\\)
                 (string-index name (integer->char 0))))))
-
-(define (markdown-path? path)
-  (or (string-suffix-ci? ".md" path) (string-suffix-ci? ".markdown" path)))
 
 (define (path-parts path)
   (let ((n (string-length path)))
@@ -32,31 +37,11 @@
             (else (scan (+ i 1) start out))))))
 
 (define (vault-open directory)
-  (let* ((root (fs-realpath directory))
-         (stat (fs-lstat root))
-         (visited 0)
-         (notes '()))
-    (define (walk folder prefix depth)
-      (when (> depth 64) (error "Vault nesting exceeds 64 directories"))
-      (for-each
-        (lambda (entry)
-          (set! visited (+ 1 visited))
-          (when (> visited 50000) (error "Vault exceeds 50,000 directory entries"))
-          (when (visible-component? entry)
-            (let* ((path (path-join folder entry))
-                   (relative (string-append prefix entry))
-                   (info (fs-lstat path)))
-              (when info
-                (case (fs-stat-type info)
-                  ((directory)
-                   (when (string=? path (fs-realpath path))
-                     (walk path (string-append relative "/") (+ depth 1))))
-                  ((file)
-                   (when (markdown-path? entry) (set! notes (cons relative notes)))))))))
-        (fs-list-directory folder)))
-    (unless (and stat (eq? (fs-stat-type stat) 'directory))
-      (error "Choose a Vault directory"))
-    (walk root "" 0)
+  (let* ((store (store-open directory
+                   (lambda (path) (cond ((markdown-path? path) 'note)
+                                        ((string-suffix-ci? ".canvas" path) 'canvas)
+                                        (else #f)))))
+         (notes (store-paths store 'note)))
     (let ((exact (make-hash-table string=?)) (folded (make-hash-table string=?))
           (stems (make-hash-table string=?)) (names (make-hash-table string=?)))
       (for-each
@@ -70,36 +55,18 @@
             (remember! names (string-append "/" (string-foldcase base)) path)
             (remember! names (string-foldcase (note-title path)) path)))
         notes)
-      (make-vault root (list-sort string<? notes) exact folded stems names))))
+      (make-vault store notes exact folded stems names))))
 
-(define (vault-note-file vault relative)
-  (unless (lookup (vault-exact vault) relative) (error "Not an indexed note" relative))
-  ;; Recheck every component: an entry can have changed since we indexed it.
-  (let step ((directory (vault-root vault)) (parts (path-parts relative)))
-    (let* ((path (path-join directory (car parts)))
-           (stat (fs-lstat path))
-           (leaf? (null? (cdr parts))))
-      (unless (and stat (eq? (fs-stat-type stat) (if leaf? 'file 'directory))
-                   (string=? path (fs-realpath path)))
-        (error "Note moved or is not a regular file" relative))
-      (if leaf? (values path (fs-stat-size stat)) (step path (cdr parts))))))
-
-(define (read-note path limit)
-  (let ((port (open-binary-input-file path)) (out (open-output-bytevector)))
-    (dynamic-wind
-      (lambda () #f)
-      (lambda ()
-        (let loop ((left limit))
-          (let ((chunk (read-bytevector (min 16384 (+ left 1)) port)))
-            (cond ((eof-object? chunk) (get-output-bytevector out))
-                  ((> (bytevector-length chunk) left) #f)
-                  (else (write-bytevector chunk out) (loop (- left (bytevector-length chunk))))))))
-      (lambda () (close-port port)))))
+(define (vault-read-kind vault relative kind limit)
+  (unless (store-member? (vault-store vault) relative kind) (error "Not an indexed document" relative))
+  (let-values (((bytes used) (store-read/limit (vault-store vault) relative limit)))
+    (or bytes (error "Document exceeds read limit" relative))))
 
 (define (vault-read vault relative)
-  (let-values (((path size) (vault-note-file vault relative)))
-    (when (> size note-byte-limit) (error "Note exceeds 4 MiB"))
-    (or (read-note path note-byte-limit) (error "Note exceeds 4 MiB"))))
+  (vault-read-kind vault relative 'note note-byte-limit))
+
+(define (vault-read-canvas vault relative)
+  (vault-read-kind vault relative 'canvas (* 1024 1024)))
 
 (define (vault-search-paths vault query)
   (let ((query (string-trim-both query)))
@@ -123,15 +90,12 @@
                    (let-values
                      (((found? used skipped?)
                        (guard (_ (else (values #f 0 #t)))
-                         (let-values (((path size) (vault-note-file vault note)))
-                           (if (or (> size note-byte-limit) (> size left))
-                               (values #f 0 #t)
-                               (let* ((budget (min note-byte-limit left))
-                                      (data (read-note path budget)))
-                                 (if data
-                                     (values (string-contains-ci (utf8->string data) query)
-                                             (bytevector-length data) #f)
-                                     (values #f budget #t))))))))
+                         (let-values (((data used) (store-read/limit (vault-store vault) note
+                                                                      (min note-byte-limit left))))
+                           (if data
+                               (guard (_ (else (values #f used #t)))
+                                 (values (string-contains-ci (utf8->string data) query) used #f))
+                               (values #f used #t))))))
                      (scan (cdr notes) (- left used) (- attempts 1)
                            (if (or found? (string-contains-ci note query)) (cons note matches) matches)
                            (or partial? skipped?))))))))))
@@ -166,56 +130,27 @@
                                      (lookup (vault-names vault) (string-foldcase (note-title name))))))))))
       (and (string? path) (cons path fragment)))))
 
-;; The relation index is intentionally bounded, and read errors show as partial.
+;; The graph owns both adjacency directions. The filesystem budget remains
+;; an Engine policy; parsing or I/O errors leave explicit coverage gaps.
 (define (vault-link-index vault)
-  (let scan ((paths (vault-notes vault)) (attempts 128) (left (* 256 1024))
-             (out '()) (partial? #f))
-    (cond ((null? paths) (cons (reverse out) partial?))
-          ((or (= attempts 0) (<= left 0)) (cons (reverse out) #t))
-          (else
-           (let ((from (car paths)))
-             (let-values
-               (((bytes targets skipped?)
-                 (guard (_ (else (values 0 '() #t)))
-                   (let-values (((path size) (vault-note-file vault from)))
-                     (if (> size left) (values 0 '() #t)
-                         (let ((data (read-note path left)))
-                           (if (not data) (values left '() #t)
-                               (let ((blocks (studio-knowledge-blocks
-                                               (note-markdown-body (utf8->string data)) from)))
-                                 (values (bytevector-length data)
-                                         (studio-wiki-targets blocks) #f)))))))))
-               (let* ((seen (make-hash-table string=?))
-                      (links
-                        (let build ((raw targets) (out '()))
-                          (if (null? raw) out
-                              (let* ((target (vault-resolve-wiki vault from (car raw)))
-                                     (to (and target (car target))))
-                                (if (or (not to) (equal? to from) (lookup seen to))
-                                    (build (cdr raw) out)
-                                    (begin
-                                      (hash-table-set! seen to #t)
-                                      (build (cdr raw) (cons to out)))))))))
-                 (scan (cdr paths) (- attempts 1) (- left bytes)
-                       (if (null? links) out (cons (cons from links) out))
-                       (or partial? skipped?)))))))))
+  (let ((index (graph-empty)))
+    (let scan ((paths (vault-notes vault)) (attempts 128) (left (* 256 1024)))
+      (cond ((null? paths) index)
+            ((or (= attempts 0) (<= left 0)) (graph-mark-partial! index) index)
+            (else
+             (let* ((from (car paths))
+                    (used (guard (_ (else (graph-mark-partial! index) 0))
+                            (let-values (((data charge) (store-read/limit (vault-store vault) from left)))
+                              (guard (_ (else (graph-mark-partial! index) charge))
+                                (if data
+                                    (graph-add-source! index from
+                                      (filter string?
+                                        (map (lambda (raw)
+                                               (let ((target (vault-resolve-wiki vault from raw)))
+                                                 (and target (car target))))
+                                             (document-wiki-targets (document-parse from data)))))
+                                    (graph-mark-partial! index))
+                                charge)))))
+               (scan (cdr paths) (- attempts 1) (- left used))))))))
 
-(define (vault-backlinks index path)
-  (map car (filter (lambda (entry) (member path (cdr entry))) (car index))))
-
-;; Recognize a closed YAML header at the top without interpreting YAML.
-;; Do not hide a thematic break or any other content if there is no closer.
-(define (note-markdown-body text)
-  (let* ((n (string-length text))
-         (start (if (and (> n 0) (char=? (string-ref text 0) (integer->char #xfeff))) 1 0)))
-    (define (end-of-line i) (or (string-index text #\newline i) n))
-    (define (line i j)
-      (substring text i (if (and (> j i) (char=? (string-ref text (- j 1)) #\return)) (- j 1) j)))
-    (let ((first (end-of-line start)))
-      (if (and (< first n) (string=? (line start first) "---"))
-          (let scan ((i (+ first 1)))
-            (let ((end (end-of-line i)))
-              (cond ((member (line i end) '("---" "...")) (substring text (min n (+ end 1)) n))
-                    ((= end n) (substring text start n))
-                    (else (scan (+ end 1))))))
-          (substring text start n)))))
+(define (vault-backlinks index path) (graph-neighbors index path 'incoming))

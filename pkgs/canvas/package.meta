@@ -1,0 +1,7 @@
+(package
+  (schema-version 3)
+  (name crafactory-canvas)
+  (version "0.1.0")
+  (dependencies (path "../draw2d"))
+  (libraries ((crafactory canvas) "lib/crafactory/canvas.sld"))
+  (tests "tests/canvas-test.scm"))

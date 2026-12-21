@@ -1,0 +1,6 @@
+(package
+  (schema-version 3)
+  (name crafactory-knowledge-graph)
+  (version "0.1.0")
+  (libraries ((crafactory graph) "lib/crafactory/graph.sld"))
+  (tests "tests/graph-test.scm"))

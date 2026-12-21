@@ -8,7 +8,7 @@
 
 | 路径 | 触发方式 | 做什么 |
 | --- | --- | --- |
-| [Native Vault](../.github/workflows/native-vault.yml) | `native/` 或工作流变更的 PR 和 `main` 推送；也支持手动触发 | 安装 Linux 图形依赖和 NPL SDK；构建锁定的 mynpl；运行 `npl test` 和 `npl build`；上传浅色、深色、窄窗、局部图和快速打开截图。新提交会取消同一 ref 上未完成的旧验证。 |
+| [Native Vault](../.github/workflows/native-vault.yml) | `native/`、`pkgs/` 或工作流变更的 PR 和 `main` 推送；也支持手动触发 | 构建锁定的 mynpl，分别以 `npl --locked test` 验证子包与工作台，再用 `npl --locked build` 构建原生二进制，上传七张原生截图。新提交会取消同一 ref 上未完成的旧验证。 |
 | 本地开发 | `bash native/verify-linux.sh` | 运行与 CI 相同的测试、构建和截图；输出目录为 `native/build/verify.*`。 |
 | Electron、Web、Android | 不再由 CI 运行 | 移除了 Node/Playwright 验证、三平台 Electron 打包、Android APK/模拟器测试，以及手动 Linux 预发布和插件语料工作流。原始脚本、源码和历史产物仍可追溯。 |
 
@@ -28,8 +28,11 @@ CI 构建的是 Linux 开发二进制，不打包或发布安装器，也不代�
 
 脚本先按 [mynpl.rev](mynpl.rev) 检出依赖并构建 Linux UI 库，随后使用
 [`package.meta`](package.meta) 和 [`package.lock`](package.lock) 做锁定验证。
-改动依赖或库声明后，先运行 `npl --manifest native/package.meta pkg resolve`，
-提交锁文件，再走同一验证流程。CI 的 SDK selector 当前为 `master`，会在日志记录
+改动依赖或库声明后，先运行相应的 `npl --manifest pkgs/<包名>/package.meta pkg resolve`，
+再运行 `npl --manifest native/package.meta pkg resolve`，提交更新后的锁文件。
+单跑子包使用 `npl --manifest pkgs/<包名>/package.meta --locked test`。文档包需要
+`bash native/bootstrap-mynpl.sh` 准备解析器；文章渲染包的测试还需要验证脚本准备的
+mynpl 原生库和 SDK 库路径。CI 的 SDK selector 当前为 `master`，会在日志记录
 实际提交；mynpl pin 不等于 SDK pin。排查行为差异时先对齐 SDK 提交、mynpl pin、
 Vulkan 驱动和字体，而不是更新锁文件碰运气。
 
@@ -50,22 +53,39 @@ Vulkan 驱动和字体，而不是更新锁文件碰运气。
 | 模块 | 职责 |
 | --- | --- |
 | [main.scm](main.scm) | 桌面和无头入口、启动参数、截图输出。 |
-| [vault](lib/engine/vault.scm) | 文件索引、受限读取和搜索、Wiki 解析、来链索引。不依赖界面状态。 |
-| [article](lib/engine/article.scm) | 将纯 NPL Markdown AST 转成阅读节点，处理标题、章节、表格、callout 和 Wiki 行内交互。 |
+| [vault](lib/engine/vault.scm) | 文件类型分类、Wiki 路径消歧、搜索预算、关系索引构建；对接存储、文档和图子包，不依赖界面状态。 |
+| [article](lib/engine/article.sld) / [board](lib/engine/board.scm) | 注入 Engine 主题和控件；以 mynpl painter 执行画布绘制，文件节点只打开 Vault 内索引的文件。 |
 | [navigation](lib/engine/navigation.scm) | 快速打开的排名，以及局部关系图对同一目标和双向关系的归并。 |
 | [exploration](lib/engine/exploration.scm) | 快速打开弹窗、键盘选择，以及可点击的局部图节点。 |
 | [desktop](lib/engine/desktop.scm) / [widgets](lib/engine/widgets.scm) | Vault、标签页和历史的状态协同；mynpl 信号、主题、弹窗和各面板。 |
-| [测试](tests) | 用真实磁盘目录覆盖 Vault 语义，用 mynpl UI 自动化覆盖交互。示例用同一组三种布局截图验收。 |
+| [测试](tests) | 用真实磁盘目录覆盖 Vault 语义，用 mynpl UI 自动化覆盖多跳查询、画布选点与跳转，以及既有阅读交互。 |
+
+### 子包契约
+
+| 子包 | 提供 | 暂不承诺 |
+| --- | --- | --- |
+| [vault-store](../pkgs/vault-store) | 类型分类与有序目录快照；`store-read/limit` 返回字节和实际预算消耗，已知过大的文件不读取。 | 不写文件、不追踪变更；读取前复核路径和文件类型，不把检查当作并发攻击隔离。 |
+| [knowledge-graph](../pkgs/knowledge-graph) | 用 Vault 相对路径作为节点 ID；正反向邻接、扫描覆盖、确定性的有界最短跳数查询。 | 不持久化。已扫描但无出链的笔记与未扫描的节点可区分；索引不全时，有路径不保证全局最短，没路径不等于不存在。 |
+| [document](../pkgs/document) | 纯 NPL Markdown AST、标题、章节、Wiki 目标枚举；阅读与索引用同一个解析入口。 | 前置 YAML 只识别边界，尚不解析属性，不保留供编辑器回写的源跨度。 |
+| [article-renderer](../pkgs/article-renderer) | 把文档块变成 mynpl retained 节点；由宿主注入主题、控件和 Wiki 导航行为。 | 不直接操作 Vault，也不承担文档编辑或独立 HTML 导出的职责。 |
+| [draw2d](../pkgs/draw2d) | 对矩形做等比视口变换、图层顺序和命中测试；绘制通过宿主的矩形与线段回调执行。 | 不负责 GPU 后端、自动布局或交互状态；原生 GPU 渲染仍使用 mynpl。 |
+| [canvas](../pkgs/canvas) | 解析受限的 JSON Canvas，验证节点、端点和几何；将画布模型投影到 `draw2d`。 | 首版仅预览，不编辑、不回写、不访问网络；非必要样式字段不参与展示，不承诺格式往返。 |
+
+先用内存有向图，是因为 Wiki 链接是显式事实，路径与方向可以用 fixture 逐条验证，
+不需要 embedding 服务。向量检索面向语义相似度，不替代关系图；等语义检索用例和基准明确后再
+作为独立可重建索引接入。Vault 文件仍然是唯一事实来源，派生索引不能成为第二份笔记存储。
 
 ## 后续开发顺序
 
-1. **先守住浏览和探索：** 为导航、索引、Markdown 渲染分别加回归；对大 Vault
-   测量首次打开、搜索和来链延迟，再评估后台索引与增量更新。局部图不是全库图，
-   不要用它的结果声称完整的关系覆盖。
-2. **再做只读到可写的迁移：** 先增加独立的原子保存接口、外部修改检测和断电／失败回归，
-   再接编辑器。验收时比较修改前后的原始字节，确认未编辑文件不变。
-3. **最后扩展画布、编辑器和内置功能：** 每项单独定义读写格式与交互验收。
-   不重新启用冻结平台 CI，也不为了兼容插件而迁移旧插件宿主。
+1. **属性索引 → Base → Dataview：** 先独立实现保留原始 YAML 边界的属性读取和带类型的查询接口，
+   用缺失字段、重复名称、日期和混合类型做测试。Base 先做只读列、排序和过滤；Dataview 复用查询计划，
+   先支持有限的声明式查询，不开放任意脚本执行。测量大 Vault 首次打开和更新时延后再决定持久层。
+2. **编辑事务 → Template → Slash Commands → Table Editing：** 先实现源跨度、冲突检测、原子保存和撤销。
+   模板展开和斜杠命令共用编辑事务；表格编辑要覆盖转义管道、行列变更和未编辑内容逐字节不变。
+3. **Canvas 后续：** 先接缩放、平移和可键盘遍历的节点选择。编辑要等写接口就绪，再做节点移动、
+   连线编辑、未知字段保留和现有用户画布的无损往返验收。
+
+新增模块不重新启用冻结平台 CI，也不迁移旧插件宿主。
 
 每支 PR 都应说明测试了哪些实际用户路径、哪些限制仍在，附上改动前后的原生截图或
 交互证据。通过构建不能替代使用真实 Vault 的验证。
