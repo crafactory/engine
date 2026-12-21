@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    {"id":"group","type":"group","label":"RESEARCH WORKSTREAM","x":-420,"y":-200,"width":940,"height":450},
+    {"id":"brief","type":"text","text":"Northstar research brief","x":-380,"y":-140,"width":255,"height":105},
+    {"id":"observations","type":"file","label":"Field sessions","file":"Research/Interviews/Field sessions.md","x":-30,"y":-140,"width":215,"height":105},
+    {"id":"evidence","type":"file","label":"Storage evidence","file":"Research/Storage evidence/Findings.md","x":260,"y":-140,"width":220,"height":105},
+    {"id":"question","type":"text","text":"What survives handoff?","x":-380,"y":70,"width":255,"height":105},
+    {"id":"decision","type":"file","label":"Storage decision","file":"Projects/Storage.md","x":95,"y":70,"width":235,"height":105}
+  ],
+  "edges": [
+    {"id":"e1","fromNode":"brief","fromSide":"right","toNode":"observations","toSide":"left"},
+    {"id":"e2","fromNode":"observations","fromSide":"right","toNode":"evidence","toSide":"left"},
+    {"id":"e3","fromNode":"brief","fromSide":"bottom","toNode":"question","toSide":"top"},
+    {"id":"e4","fromNode":"question","fromSide":"right","toNode":"decision","toSide":"left"},
+    {"id":"e5","fromNode":"evidence","fromSide":"bottom","toNode":"decision","toSide":"right"}
+  ]
+}

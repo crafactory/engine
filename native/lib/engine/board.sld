@@ -1,0 +1,5 @@
+(define-library (engine board)
+  (export board-parse board-view)
+  (import (scheme base) (npl ui) (engine widgets) (crafactory canvas)
+          (only (npl string) string-index))
+  (include "board.scm"))

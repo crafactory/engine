@@ -2,7 +2,7 @@
         (only (npl fs) fs-realpath fs-make-directory fs-symlink fs-delete-file fs-rename
               make-directory* delete-directory* path-join)
         (only (npl string) string-contains)
-        (engine vault))
+        (engine vault) (crafactory graph) (crafactory canvas))
 
 (define fixtures (if (file-exists? "native/tests/fixtures/vault/00 Home.md")
                      "native/tests/fixtures/vault" "tests/fixtures/vault"))
@@ -59,10 +59,15 @@
 
 (test-group "Bounded relation index and Wiki ambiguity"
   (let* ((book (vault-open fixtures)) (index (vault-link-index book)))
-    (test-assert "small fixture index is complete" (not (cdr index)))
+    (test-assert "small fixture index is complete" (not (graph-partial? index)))
     (test-equal "nested Markdown links and duplicates produce unique incoming notes"
                 '("00 Home.md" "Research/Interviews/Field sessions.md")
-                (vault-backlinks index "Projects/Storage.md")))
+                (vault-backlinks index "Projects/Storage.md"))
+    (let-values (((chain partial?) (graph-shortest-path index "Research/Working principles.md"
+                                                        "Projects/Policy.markdown" 8 256)))
+      (test-equal "real multi-hop links resolve across folders and Markdown extensions"
+                  '("Research/Working principles.md" "00 Home.md" "Projects/Policy.markdown") chain)
+      (test-assert "real path has complete coverage" (not partial?))))
   (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
                    (if (file-exists? "native/package.meta") "native/build" "build")))
          (work (path-join root "vault-large-index-test")))
@@ -83,7 +88,7 @@
                        (not (vault-resolve-wiki book "A0.md" "Twin")))
           (test-equal "explicit extension disambiguates" '("Twin.md" . #f)
                       (vault-resolve-wiki book "A0.md" "Twin.md"))
-          (test-assert "relationship file cap is reported" (cdr (vault-link-index book)))
+          (test-assert "relationship file cap is reported" (graph-partial? (vault-link-index book)))
           (let-values (((paths incomplete?) (vault-search-text book "Proposal: North")))
             (test-equal "path match survives exhausted content scan" '("Proposal: North.md") paths)
             (test-assert "truncated content scan is reported" incomplete?))))
@@ -144,6 +149,16 @@
               (test-equal "an oversized note remains discoverable by name" '("Large.md") paths)
               (test-assert "content search reports omitted oversized notes" incomplete?)))))
       (lambda () (delete-directory* work)))))
+
+(test-group "Canvas files use the same read-only storage boundary"
+  (let* ((book (vault-open fixtures)) (path "Boards/Research map.canvas")
+         (board (canvas-parse (vault-read-canvas book path))))
+    (test-equal "native Vault indexes boards separately" (list path) (vault-canvases book))
+    (test-equal "real canvas node count" 6 (length (canvas-nodes board)))
+    (test-equal "real canvas edge count" 5 (length (canvas-edges board)))
+    (test-assert "canvas is not an allowed Markdown read" (fails? (lambda () (vault-read book path))))
+    (test-assert "canvas cannot read arbitrary files"
+      (fails? (lambda () (vault-read-canvas book "../Research map.canvas"))))))
 
 (test-end "Native Vault")
 (finish-tests "Native Vault")
