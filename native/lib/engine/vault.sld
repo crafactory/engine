@@ -1,5 +1,5 @@
 (define-library (engine vault)
-  (export vault-open vault-root vault-notes vault-note? vault-read
+  (export vault-open vault-root vault-notes vault-note? vault-read vault-read-note/limit
           vault-canvases vault-canvas? vault-read-canvas vault-search-paths
           vault-search-text vault-resolve-wiki note-title note-markdown-body
           note-byte-limit vault-link-index vault-backlinks)

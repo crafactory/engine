@@ -1,3 +1,12 @@
+---
+status: in review
+priority: 4
+tags:
+  - research
+  - interviews
+owner: Research
+---
+
 # Field sessions
 
 ## Observation log

@@ -1,3 +1,11 @@
+---
+status: active
+priority: 3
+due: 2027-01-13
+tags: [research, notes]
+owner: Research
+---
+
 # Working principles
 
 ## Make the next read obvious

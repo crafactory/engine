@@ -21,7 +21,7 @@ fi
 
 "$mynpl/tools/fetch_wgpu_native.sh"
 
-for package in vault-store knowledge-graph document article-renderer draw2d canvas; do
+for package in vault-store knowledge-graph properties base-query document article-renderer draw2d canvas; do
   npl --manifest "pkgs/$package/package.meta" --locked test
 done
 npl --manifest native/package.meta --locked test
@@ -29,7 +29,7 @@ test -s "$mynpl/lib/npl/native/libnpl_ui.so"
 # The multi-package tool is compiled from source, as in mynpl's Fieldbook CI.
 npl --manifest native/package.meta --locked build engine-native --no-precompile -o "$output/engine-native"
 vault="$root/native/tests/fixtures/vault"
-for theme in light dark compact map quick canvas canvas-dark; do
+for theme in light dark compact map quick canvas canvas-dark base base-dark; do
   "$output/engine-native" --headless "$theme" "$vault" "$output/vault-$theme.ppm"
   expected=3345616
   if [[ "$theme" == compact ]]; then expected=1836015; fi

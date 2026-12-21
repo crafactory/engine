@@ -2,6 +2,6 @@
   (schema-version 3)
   (name crafactory-document)
   (version "0.1.0")
-  (dependencies (path "../../native/.deps/mynpl/pkgs/markdown"))
+  (dependencies (path "../../native/.deps/mynpl/pkgs/markdown") (path "../properties"))
   (libraries ((crafactory document) "lib/crafactory/document.sld"))
   (tests "tests/document-test.scm"))

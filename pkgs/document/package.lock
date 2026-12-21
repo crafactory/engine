@@ -1,1 +1,1 @@
-(npl-lock (format 1) (git) (packages ("5322f31494908bdced2e5510c08b87b7e2b470dd83a4c8b5d43a48425f381db2" ()) ("3c11d69b6e50c44e72d312783b6215657a9f7e1abb6f10af2bd2978aa8c9e870" ((path "../../native/.deps/mynpl/pkgs/markdown")))))
+(npl-lock (format 1) (git) (packages ("5322f31494908bdced2e5510c08b87b7e2b470dd83a4c8b5d43a48425f381db2" ()) ("196c3c4c651d078205c72e084bc00dc1f1e5750e753e655b8aad041b74bd329d" ()) ("1a35cd483d742179afcf2210cdb529dd3d9cb14fdaf7257d4220991ba2e53285" ((path "../../native/.deps/mynpl/pkgs/markdown") (path "../properties")))))

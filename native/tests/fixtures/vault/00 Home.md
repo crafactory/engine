@@ -1,6 +1,10 @@
 ---
+status: active
+priority: 1
+due: 2027-01-08
 tags:
   - migration
+  - planning
 ---
 
 # Northstar field notes
