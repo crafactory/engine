@@ -5,7 +5,6 @@
   (dependencies
     (path ".deps/mynpl")
     (path ".deps/mynpl/pkgs/markdown")
-    (path ".deps/mynpl/examples/fieldbook")
     (path "../pkgs/vault-store")
     (path "../pkgs/knowledge-graph")
     (path "../pkgs/document")
