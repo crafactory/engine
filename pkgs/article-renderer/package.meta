@@ -1,0 +1,10 @@
+(package
+  (schema-version 3)
+  (name crafactory-article-renderer)
+  (version "0.1.0")
+  (dependencies
+    (path "../document")
+    (path "../../native/.deps/mynpl")
+    (path "../../native/.deps/mynpl/pkgs/markdown"))
+  (libraries ((crafactory article-renderer) "lib/crafactory/article-renderer.sld"))
+  (tests "tests/renderer-test.scm"))

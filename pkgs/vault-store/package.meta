@@ -1,0 +1,6 @@
+(package
+  (schema-version 3)
+  (name crafactory-vault-store)
+  (version "0.1.0")
+  (libraries ((crafactory store) "lib/crafactory/store.sld"))
+  (tests "tests/store-test.scm"))
