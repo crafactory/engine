@@ -2,10 +2,13 @@ name: Native Vault
 
 on:
   pull_request:
-    paths: ['native/**', '.github/workflows/native-vault.yml']
   push:
     branches: [main]
-    paths: ['native/**', '.github/workflows/native-vault.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: native-vault-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -13,6 +16,7 @@ permissions:
 jobs:
   native-vault:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,3 +39,4 @@ jobs:
         with:
           name: native-vault-frames
           path: native/build/verify.*/vault-*.ppm
+          if-no-files-found: error

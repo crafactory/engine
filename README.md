@@ -6,9 +6,22 @@ Original code is released under the MIT license. No Obsidian application code or
 
 中文交付范围、运行方式及未完成项见 [Crafactory Engine 交付说明](docs/Crafactory-Engine-交付说明.md)。该说明明确区分已有实现和完整复刻目标。
 
-![Crafactory Engine desktop workspace](docs/images/desktop-dark.png)
+**Active development: NPL/mynpl on Linux.** Electron/Node.js, its web preview,
+and the Capacitor Android pilot are frozen. Their sources and prior releases
+remain available, but are no longer built or tested by repository CI. Start
+with the [native development handbook](native/DEVELOPMENT.md).
 
-## Run
+## Run the native workspace
+
+`bash native/verify-linux.sh` builds and verifies the NPL workspace. It opens
+existing Vaults read-only with a file tree, tabbed reading, search, an outline
+and backlinks. See the [native workspace guide](native/README.md) for SDK setup,
+the fixture Vault and launch instructions. This is a development build, not a
+packaged release or a replacement for the frozen editor.
+
+## Frozen Electron and Android builds
+
+![Frozen Crafactory Engine desktop workspace](docs/images/desktop-dark.png)
 
 Published unsigned Linux x64 AppImage and Debian packages are listed in [GitHub Releases](https://github.com/crafactory/engine/releases). Feature-branch builds are review candidates, not published releases. Back up your vault before testing; consult each release's notes for known gaps and verification boundaries.
 
@@ -39,13 +52,6 @@ npx electron . --vault /absolute/path/to/vault
 
 The browser preview has no durable storage and is not the desktop product. It intentionally resets when reloaded. Desktop vault operations use Electron's restricted preload bridge; the Android pilot uses a separate app-private Capacitor bridge.
 
-### Native Linux Vault preview
-
-The [NPL/mynpl preview](native/README.md) runs alongside the Electron app. It opens
-existing Vaults read-only in a three-pane workspace with a file tree, search,
-tabbed reading, an outline, and backlinks. It is a development build, not a
-replacement for the editor or plugin runtime.
-
 ### Android pilot
 
 Android reuses the React DOM editor and plugin UI through Capacitor, rather than a React
@@ -65,7 +71,7 @@ This pilot stores notes privately inside the app, not in a shared-folder vault. 
 before uninstalling; Android removes app-private notes on uninstall. Desktop-only/Node
 plugins are unavailable, and desktop plugin verdicts do not certify Android compatibility.
 
-## Included workflows
+## Features preserved in Electron
 
 - **Local vaults:** folders, plain Markdown, file watching, autosave, conflict detection, recoverable trash, previous-version snapshots.
 - **Writing:** CodeMirror 6 source editing, live inline/block previews, editable table cells and task checkboxes, source reveal for selected blocks, reading view, undo/redo, selection formatting, find/replace, link/tag completion, slash insertions.
@@ -100,7 +106,7 @@ Application metadata goes in `.crafactory`, not `.obsidian`. Opening a folder do
 
 Text writes are serialized and use a temporary file followed by rename. File fingerprints detect conflicting edits. Retained snapshots are previous saved versions, not keystroke-level backups; this does not replace an independent backup.
 
-## Verify
+## Historical verification commands for Electron
 
 ```sh
 npm run test
@@ -111,7 +117,9 @@ npm run test:e2e
 xvfb-run -a npm run test:desktop
 ```
 
-The Verify workflow runs unit, browser, and desktop integration tests. The desktop build workflow produces unsigned build artifacts for Linux, Windows, and macOS; creating the workflow is not proof that all platforms have passed. Consult [verification notes](docs/VERIFICATION.md) for actually executed checks.
+These commands are retained for archival reproduction and are not CI gates.
+Current CI runs the [Linux NPL workflow](.github/workflows/native-vault.yml).
+See [historical verification notes](docs/VERIFICATION.md) for previously executed runs.
 
 ## Extensions
 
@@ -121,7 +129,7 @@ Native Node.js plugins require a separate warned desktop setting, native confirm
 
 The original Engine API remains available. An experimental CommonJS Obsidian API subset now supports bounded lifecycle, commands, text files, plugin data and editor selection operations. **This does not establish full community-plugin compatibility.** See [plugin development](docs/PLUGINS.md), the [plugin support tracker](docs/PLUGIN-SUPPORT-MATRIX.md), the [replication playbook](docs/REPLICATION-PLAYBOOK.md) and [runbook](docs/REPLICATION-RUNBOOK.md), [compatibility boundaries](docs/PLUGIN-COMPATIBILITY.md) and [public API coverage](docs/API-COVERAGE.md). Plugins may modify notes during startup as well as commands/unload; only enable trusted code.
 
-The [feature checklist](docs/FEATURE-CHECKLIST.md) includes all 29 documented core plugins, unfinished platform/extension areas and precisely bounded acceptance evidence. Run `npm run inventory:check` to detect drift or `npm run inventory:update` after editing the ledger/acceptance registry. Optional real-plugin startup tests use pinned external artifacts and disposable vaults; see `scripts/corpus.mjs` and the dedicated workflow. Third-party plugin code is not redistributed in this repository or installer.
+The [historical feature checklist](docs/FEATURE-CHECKLIST.md) preserves the Electron compatibility record. The optional pinned plugin startup tests and `scripts/corpus.mjs` remain in the frozen codebase for local archival reproduction. Third-party plugin code is not redistributed in this repository or installer.
 
 ## License and provenance
 

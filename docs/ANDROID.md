@@ -1,5 +1,9 @@
 # Shared-code Android pilot
 
+> **Frozen platform.** These instructions and results are historical. The
+> Android CI workflow has been retired; active development is
+> [Linux NPL](../native/DEVELOPMENT.md).
+
 Status: Android development pilot with bounded native acceptance, not a production release.
 [PR #76 artifacts](https://github.com/crafactory/engine/pull/76) are historical baseline
 evidence. Use [VERIFICATION.md](VERIFICATION.md) and the current PR's exact-head Android

@@ -48,7 +48,14 @@ xvfb-run -a npm run test:desktop -- e2e-desktop/renderer-corpus.spec.ts
 ENGINE_RENDERER_CORPUS_REPORT=/tmp/engine-renderer-corpus-results node scripts/renderer-corpus-report.mjs
 ```
 
-The manual `plugin-corpus.yml` workflow runs both modes. Optional corpus tests are skipped without the input directory; skipped is not passed. `E2E_EXECUTABLE_PATH` selects a packaged app. Third-party bundles/manifests/CSS are never committed, redistributed or incorporated into Engine; optional upstream stylesheets are hash-verified and owned by the enabled renderer plugin. Exact hashes, platform, mode, time and observed workflows are in `compatibility/renderer-community-results.json`. Plugin repository-license metadata is not a transitive-license audit.
+The former manual `plugin-corpus.yml` workflow ran both modes and is archived
+with the frozen Electron build. Optional corpus tests are skipped without the
+input directory; skipped is not passed. `E2E_EXECUTABLE_PATH` selects a packaged
+app. Third-party bundles/manifests/CSS are never committed, redistributed or
+incorporated into Engine; optional upstream stylesheets are hash-verified and
+owned by the enabled renderer plugin. Exact hashes, platform, mode, time and
+observed workflows are in `compatibility/renderer-community-results.json`.
+Plugin repository-license metadata is not a transitive-license audit.
 
 Excalidraw, Kanban, Git and Copilot runs use the explicit native profile with profile-wide filesystem, process, credential and network access. Dataview, Templater, Kanban and Excalidraw use the separate evaluation opt-in. Each JSON row records both grants and the optional stylesheet hash. None of these grants is a per-plugin sandbox.
 
