@@ -59,7 +59,36 @@
 (define (row-fragment vnode)
   (let ((node (mount-vnode vnode)))
     (node-prop-set! node 'direction 'row)
+    (node-prop-set! node 'min-width 0)
+    (node-prop-set! node 'clip #t)
     node))
+
+(define (workspace-dialog shown title id body close)
+  (define (w) (vector-ref (signal-get window-size-signal) 0))
+  (define (h) (vector-ref (signal-get window-size-signal) 1))
+  ;; ui-show adds a flow fragment. Anchor that host at the workspace origin
+  ;; as well as the portal so the overlay never inherits the status bar's y.
+  `(box (position absolute x 0 y 0 width 0 height 0)
+     ,(ui-show shown
+        (lambda ()
+          `(portal (position absolute x 0 y 0 width ,w height ,h
+                     focus-trap #t
+                     on-key-down ,(lambda (event)
+                                    (if (= (car event) KEY-ESCAPE)
+                                        (begin (close) 'stop) #f)))
+             (box (width ,w height ,h align center justify center bg #x10161399
+                   on-click ,(lambda (_) 'stop))
+               (box (engine-id ,id width ,(lambda () (max 1 (min 440 (- (w) 28))))
+                     max-height ,(lambda () (max 1 (- (h) 26))) clip #t
+                     direction column padding 16 gap 10 radius 9 bg ,(tone 'surface)
+                     border-width 1 border-color ,(tone 'border)
+                     shadow-color #x00000066 shadow-blur 15)
+                 (box (direction row align center gap 5)
+                   ,(txt 18 700 'text title)
+                   ,(fill-space)
+                   ,(compact (list id 'close) #f 'icon 28 28 (lambda () #f) close
+                             (ui-icon 8 15 (tone 'text-muted))))
+                 ,(body))))))))
 
 (define (scroll-area id content . fixed-height)
   (let* ((body (mount-vnode content))

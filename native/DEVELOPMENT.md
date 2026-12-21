@@ -8,7 +8,7 @@
 
 | 路径 | 触发方式 | 做什么 |
 | --- | --- | --- |
-| [Native Vault](../.github/workflows/native-vault.yml) | PR、推送到 `main`、手动触发 | 安装 Linux 图形依赖和 NPL SDK；构建锁定的 mynpl；运行 `npl test` 和 `npl build`；上传原生浅色、深色、窄窗截图。新提交会取消同一 ref 上未完成的旧验证。 |
+| [Native Vault](../.github/workflows/native-vault.yml) | `native/` 或工作流变更的 PR 和 `main` 推送；也支持手动触发 | 安装 Linux 图形依赖和 NPL SDK；构建锁定的 mynpl；运行 `npl test` 和 `npl build`；上传浅色、深色、窄窗、局部图和快速打开截图。新提交会取消同一 ref 上未完成的旧验证。 |
 | 本地开发 | `bash native/verify-linux.sh` | 运行与 CI 相同的测试、构建和截图；输出目录为 `native/build/verify.*`。 |
 | Electron、Web、Android | 不再由 CI 运行 | 移除了 Node/Playwright 验证、三平台 Electron 打包、Android APK/模拟器测试，以及手动 Linux 预发布和插件语料工作流。原始脚本、源码和历史产物仍可追溯。 |
 
@@ -52,6 +52,8 @@ Vulkan 驱动和字体，而不是更新锁文件碰运气。
 | [main.scm](main.scm) | 桌面和无头入口、启动参数、截图输出。 |
 | [vault](lib/engine/vault.scm) | 文件索引、受限读取和搜索、Wiki 解析、来链索引。不依赖界面状态。 |
 | [article](lib/engine/article.scm) | 将纯 NPL Markdown AST 转成阅读节点，处理标题、章节、表格、callout 和 Wiki 行内交互。 |
+| [navigation](lib/engine/navigation.scm) | 快速打开的排名，以及局部关系图对同一目标和双向关系的归并。 |
+| [exploration](lib/engine/exploration.scm) | 快速打开弹窗、键盘选择，以及可点击的局部图节点。 |
 | [desktop](lib/engine/desktop.scm) / [widgets](lib/engine/widgets.scm) | Vault、标签页和历史的状态协同；mynpl 信号、主题、弹窗和各面板。 |
 | [测试](tests) | 用真实磁盘目录覆盖 Vault 语义，用 mynpl UI 自动化覆盖交互。示例用同一组三种布局截图验收。 |
 

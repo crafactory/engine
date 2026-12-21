@@ -17,7 +17,8 @@
     (test-equal "canonical root" (fs-realpath fixtures) (vault-root book))
     (test-equal "only visible Markdown files in stable path order"
                 '("00 Home.md" "Projects/Policy.markdown" "Projects/Storage.md" "Reference/项目.md"
-                  "Research/Interviews/Field sessions.md" "Research/Working principles.md")
+                  "Research/Cold Storage.md" "Research/Interviews/Field sessions.md"
+                  "Research/Storage evidence/Findings.md" "Research/Working principles.md")
                 (vault-notes book))
     (test-equal "search path case-insensitively" '("Projects/Storage.md")
                 (vault-search-paths book " projects/STORAGE "))

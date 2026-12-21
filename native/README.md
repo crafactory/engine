@@ -20,8 +20,8 @@ bash native/verify-linux.sh
 
 The script fetches the exact merged mynpl revision in `native/mynpl.rev`, builds
 the UI library, runs locked NPL tests, builds `engine-native` and captures
-wide light, wide dark and compact light frames with the tracked Northstar
-fixture Vault. It prints a unique
+wide light, wide dark, compact light, local map and quick-open frames with the
+tracked Northstar fixture Vault. It prints a unique
 `native/build/verify.*` directory containing the binary and the frames. To start
 the desktop app, run the printed binary with an optional Vault directory:
 
@@ -41,11 +41,17 @@ without a persistent address field. There is no OS folder chooser yet.
   the collapsible file tree, search and recently visited notes. Click a note
   to open a tab. Close a tab with its ×, or use the breadcrumb bar arrows to
   move back and forward through visits, including visited sections.
+- **Open note:** The tab-bar button opens a bounded title/path picker. It
+  suggests recent notes before typing and ranks exact titles, title prefixes,
+  title matches and then path matches. In the input, use the arrows and Enter
+  or click a result. It never needs a content scan.
 - **Context:** The right pane shows headings, linked mentions and outgoing
   Wiki targets from the Vault itself. Click a heading to read that section
   with its descendants, or **Back to full note** to restore the complete note.
-  **Local map** summarizes the current note's incoming/outgoing connections;
-  the lists below it stay actionable.
+  **Local map** groups distinct one-hop neighbors by direction. Links in both
+  directions share one node, and fragments on the same note do not add extra
+  nodes. Click a neighbor to open and recenter on it; Back restores the
+  previous note and map. It is not a full-Vault graph.
 - **Focus and compact windows:** **Focus** hides both side panes; the left rail
   can restore navigation directly. At narrow sizes, **Context** opens the
   right pane on demand and replaces the Explorer when there is not room for

@@ -86,7 +86,7 @@ plugins are unavailable, and desktop plugin verdicts do not certify Android comp
 
 Each of these has narrower boundaries than the mature reference application's corresponding feature. Details and unimplemented items are in [PARITY.md](docs/PARITY.md), not concealed behind placeholder buttons.
 
-## Data layout
+## Frozen Electron data layout
 
 ```text
 My vault/
@@ -121,7 +121,7 @@ These commands are retained for archival reproduction and are not CI gates.
 Current CI runs the [Linux NPL workflow](.github/workflows/native-vault.yml).
 See [historical verification notes](docs/VERIFICATION.md) for previously executed runs.
 
-## Extensions
+## Frozen Electron extensions
 
 Copy `examples/plugins/word-tools` into `.crafactory/plugins/word-tools` in a vault. Open Settings → Community plugins and explicitly enable it. Plugins are disabled at every launch until opted in.
 

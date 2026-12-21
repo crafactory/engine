@@ -9,5 +9,6 @@
           (fieldbook showcase)
           (engine widgets)
           (engine article)
+          (engine exploration)
           (engine vault))
   (include "desktop.scm"))
