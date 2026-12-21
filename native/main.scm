@@ -1,0 +1,48 @@
+(import (scheme base) (scheme cxr) (scheme file) (scheme process-context)
+        (only (npl fs) fs-realpath fs-exists? path-dirname path-basename path-join)
+        (only (npl string) string-prefix? string-suffix?)
+        (npl ui) (engine vault) (engine desktop))
+
+(define width 1360)
+(define height 820)
+
+(define (capture-path book output)
+  (let* ((path (path-join (fs-realpath (path-dirname output)) (path-basename output)))
+         (root (vault-root book))
+         (prefix (if (string-suffix? "/" root) root (string-append root "/"))))
+    (when (or (string=? path root) (string-prefix? prefix path))
+      (error "Headless output must be outside the Vault"))
+    (when (fs-exists? path) (error "Headless output already exists"))
+    path))
+
+(define (write-ppm path rgba)
+  (call-with-port (open-binary-output-file path)
+    (lambda (port)
+      (write-bytevector
+        (string->utf8 (string-append "P6\n" (number->string width) " "
+                                     (number->string height) "\n255\n"))
+        port)
+      (let ((row (make-bytevector (* width 3))))
+        (do ((y 0 (+ y 1))) ((= y height))
+          (do ((x 0 (+ x 1))) ((= x width))
+            (let ((offset (* 4 (+ x (* width y)))) (pixel (* 3 x)))
+              (bytevector-copy! row pixel rgba offset (+ offset 3))))
+          (write-bytevector row port))))))
+
+(let ((args (cdr (command-line))))
+  (cond ((or (null? args) (and (= (length args) 1) (not (string-prefix? "--" (car args)))))
+         (set-theme! (engine-palette #f))
+         (ui-run "Crafactory Engine" width height
+                 (engine-view (and (pair? args) (vault-open (car args))) #f)))
+        ((and (= (length args) 4) (string=? (car args) "--headless")
+              (member (cadr args) '("light" "dark" "compact" "map" "quick")))
+         (let* ((mode (cadr args))
+                (dark? (or (string=? mode "dark") (string=? mode "map")))
+                (book (vault-open (caddr args)))
+                (output (capture-path book (car (cdddr args)))))
+           (when (string=? mode "compact") (set! width 850) (set! height 720))
+           (set-theme! (engine-palette dark?))
+           (signal-set! window-size-signal (vector width height))
+           (write-ppm output (ui-run-headless-frame width height
+                               (engine-view book dark? (string->symbol mode))))))
+        (else (error "Usage: engine-native [VAULT] | --headless light|dark|compact|map|quick VAULT NEW-OUTPUT.ppm"))))

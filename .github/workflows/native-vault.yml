@@ -1,0 +1,44 @@
+name: Native Vault
+
+on:
+  pull_request:
+    paths: ['native/**', '.github/workflows/native-vault.yml']
+  push:
+    branches: [main]
+    paths: ['native/**', '.github/workflows/native-vault.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: native-vault-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  native-vault:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Linux UI and Vulkan dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build libx11-dev libfreetype-dev libfontconfig-dev pkg-config \
+            mesa-vulkan-drivers libvulkan-dev unzip fonts-noto-cjk
+      - uses: npl-lang/setup-npl@893fb7c8ad12b2022f40b4cbed46b64178b4a640 # v1
+        id: sdk
+        with:
+          version: master
+      - name: Test, build and capture the Linux Vault workspace
+        env:
+          NPL_TOOLCHAIN: ${{ steps.sdk.outputs.toolchain-path }}
+        run: bash native/verify-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-vault-frames
+          path: native/build/verify.*/vault-*.ppm
+          if-no-files-found: error

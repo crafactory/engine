@@ -32,7 +32,11 @@ xvfb-run -a npm run test:desktop -- e2e-desktop/corpus.spec.ts
 ENGINE_CORPUS_REPORT=/tmp/engine-corpus-results node scripts/corpus-report.mjs
 ```
 
-The `plugin-corpus.yml` manual workflow downloads pinned files, checks hashes and runs startup tests. Set `E2E_EXECUTABLE_PATH` for a packaged executable. Ordinary desktop runs skip these optional pinned cases without `ENGINE_PLUGIN_CORPUS`; skipped is not passed.
+The former `plugin-corpus.yml` workflow is archived in Git history with the
+frozen Electron build. The local commands above still describe how it downloaded
+pinned files, checked hashes and ran startup tests. Set `E2E_EXECUTABLE_PATH` for
+a packaged executable. Ordinary desktop runs skip these optional pinned cases
+without `ENGINE_PLUGIN_CORPUS`; skipped is not passed.
 
 ## License and safety boundary
 

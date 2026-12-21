@@ -1,0 +1,7 @@
+(define-library (engine navigation)
+  (export quick-note-paths local-neighborhood)
+  (import (scheme base) (scheme char) (engine vault)
+          (only (npl list) take)
+          (only (npl string) string-contains string-prefix? string-trim-both)
+          (only (npl hashtable) make-hash-table hash-table-ref/default hash-table-set!))
+  (include "navigation.scm"))

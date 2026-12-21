@@ -1,9 +1,12 @@
 # Shared-code Android pilot
 
-Status: Android development pilot with bounded native acceptance, not a production release.
-[PR #76 artifacts](https://github.com/crafactory/engine/pull/76) are historical baseline
-evidence. Use [VERIFICATION.md](VERIFICATION.md) and the current PR's exact-head Android
-check for later changes. The minimal-shell increment merged in
+> **Frozen platform.** These instructions and results are historical. The
+> Android CI workflow has been retired; active development is
+> [Linux NPL](../native/DEVELOPMENT.md).
+
+Last status: Android development pilot with bounded native acceptance, not a production release.
+[PR #76 artifacts](https://github.com/crafactory/engine/pull/76) and
+[VERIFICATION.md](VERIFICATION.md) are historical evidence. The minimal-shell increment merged in
 [PR #78](https://github.com/crafactory/engine/pull/78), with 11 native workflow groups
 passing at `4c68a7b` in its [exact-head run](https://github.com/crafactory/engine/actions/runs/42385402604).
 This is bounded evidence for that revision, not acceptance of subsequent changes or

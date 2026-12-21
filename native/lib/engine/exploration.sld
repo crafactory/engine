@@ -1,0 +1,7 @@
+(define-library (engine exploration)
+  (export quick-open-dialog local-map-view)
+  (import (scheme base) (npl ui) (engine widgets) (engine vault) (engine navigation)
+          (only (npl ui native) KEY-ENTER KEY-UP KEY-DOWN)
+          (only (npl list) filter take)
+          (only (npl string) string-index-right))
+  (include "exploration.scm"))

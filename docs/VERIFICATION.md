@@ -5,6 +5,10 @@
 > plugin status see [PLUGIN-SUPPORT-MATRIX.md](PLUGIN-SUPPORT-MATRIX.md); for API boundaries
 > see [PLUGIN-COMPATIBILITY.md](PLUGIN-COMPATIBILITY.md).
 
+Electron and Android are now frozen. Build commands and gates described below
+apply to historical revisions only; see the [NPL handbook](../native/DEVELOPMENT.md)
+for the current build and CI contract.
+
 ## Footnotes list, editing and reference navigation
 
 [PR #77](https://github.com/crafactory/engine/pull/77) adds a real active-note Footnotes

@@ -1,0 +1,17 @@
+(package
+  (schema-version 3)
+  (name crafactory-engine-native)
+  (version "0.1.0")
+  (dependencies
+    (path ".deps/mynpl")
+    (path ".deps/mynpl/pkgs/markdown")
+    (path ".deps/mynpl/examples/fieldbook"))
+  (libraries
+    ((engine vault) "lib/engine/vault.sld")
+    ((engine widgets) "lib/engine/widgets.sld")
+    ((engine article) "lib/engine/article.sld")
+    ((engine navigation) "lib/engine/navigation.sld")
+    ((engine exploration) "lib/engine/exploration.sld")
+    ((engine desktop) "lib/engine/desktop.sld"))
+  (tools (engine-native "main.scm"))
+  (tests "tests/vault-test.scm" "tests/navigation-test.scm" "tests/desktop-test.scm"))

@@ -1,0 +1,7 @@
+(define-library (engine article)
+  (export markdown-headings document-title article-blocks article-section)
+  (import (scheme base) (scheme char) (npl ui) (engine widgets) (mynpl markdown)
+          (only (npl ui native) ui-text-measure)
+          (only (npl string) string-join)
+          (only (npl list) take drop))
+  (include "article.scm"))
