@@ -32,22 +32,8 @@
           (reverse out)
           (scan (cdr xs) (cons (car xs) out))))))
 
-;; Recognize a closed YAML header at the top without interpreting YAML.
-;; Do not hide a thematic break or any other content if there is no closer.
 (define (note-markdown-body text)
-  (let* ((n (string-length text))
-         (start (if (and (> n 0) (char=? (string-ref text 0) (integer->char #xfeff))) 1 0)))
-    (define (end-of-line i) (or (string-index text #\newline i) n))
-    (define (line i j)
-      (substring text i (if (and (> j i) (char=? (string-ref text (- j 1)) #\return)) (- j 1) j)))
-    (let ((first (end-of-line start)))
-      (if (and (< first n) (string=? (line start first) "---"))
-          (let scan ((i (+ first 1)))
-            (let ((end (end-of-line i)))
-              (cond ((member (line i end) '("---" "...")) (substring text (min n (+ end 1)) n))
-                    ((= end n) (substring text start n))
-                    (else (scan (+ end 1))))))
-          (substring text start n)))))
+  (let-values (((header body) (split-frontmatter text))) body))
 
 (define (document-parse id bytes)
   (markdown-blocks

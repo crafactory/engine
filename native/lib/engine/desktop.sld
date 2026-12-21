@@ -10,6 +10,8 @@
           (engine widgets)
           (engine article)
           (engine board)
+          (engine base-view)
+          (engine base-index)
           (engine exploration)
           (engine vault))
   (include "desktop.scm"))

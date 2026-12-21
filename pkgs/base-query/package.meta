@@ -1,0 +1,7 @@
+(package
+  (schema-version 3)
+  (name crafactory-base-query)
+  (version "0.1.0")
+  (dependencies (path "../properties"))
+  (libraries ((crafactory base-query) "lib/crafactory/base-query.sld"))
+  (tests "tests/base-query-test.scm"))

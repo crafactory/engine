@@ -8,7 +8,9 @@ storage format, release workflows, and plugin host are unchanged.
 
 Install the current NPL SDK with `npl` on PATH (use `NPL_TOOLCHAIN` if
 the SDK prefix is not the parent of its `bin` directory). Install Git, CMake,
-Ninja, X11/FreeType/Fontconfig development libraries, unzip, and a Vulkan driver.
+Ninja, X11/FreeType/Fontconfig and FFmpeg/ALSA development libraries, unzip,
+and a Vulkan driver. The current mynpl manifest declares the media libraries
+at link time even for Engine's shared native build.
 On Ubuntu, the [native workflow](../.github/workflows/native-vault.yml) lists the
 packages used for verification.
 
@@ -19,9 +21,9 @@ bash native/verify-linux.sh
 ```
 
 The script fetches the exact merged mynpl revision in `native/mynpl.rev`, builds
-the UI library, runs locked NPL tests for six subpackages and the workspace,
+the UI library through the NPL package driver, runs locked tests for eight subpackages and the workspace,
 builds `engine-native` and captures wide light, wide dark, compact light,
-local map, quick-open and light/dark Canvas frames with the
+local map, quick-open, and light/dark frames for both Canvas and Base with the
 tracked Northstar fixture Vault. It prints a unique
 `native/build/verify.*` directory containing the binary and the frames. To start
 the desktop app, run the printed binary with an optional Vault directory:
@@ -61,6 +63,12 @@ without a persistent address field. There is no OS folder chooser yet.
   The native preview draws a fitted viewport with text, file, link and group
   nodes plus their connections. Select a card for its label; a file card can
   open an indexed Vault document. The preview does not fetch link targets.
+- **Base:** Choose **DB** on the left rail. This is a read-only table over
+  Vault notes and their frontmatter properties. Show up to four property
+  columns, filter across all fields or a selected column, click headings
+  for typed sorting, and open a note from its row. **Refresh** rereads
+  properties for the current Vault file snapshot; reopen the Vault to
+  discover files added since it was opened.
 - **Focus and compact windows:** **Focus** hides both side panes; the left rail
   can restore navigation directly. At narrow sizes, **Context** opens the
   right pane on demand and replaces the Explorer when there is not room for
@@ -96,6 +104,12 @@ without a persistent address field. There is no OS folder chooser yet.
   1,024 edges. Invalid geometry, duplicate IDs and missing edge endpoints
   produce an error. Custom colors, rendered Markdown inside cards, attachments,
   zoom/pan, editing and saving are not part of this preview.
+- **Base coverage:** Indexes on demand, with limits of 1,024 attempts,
+  8 MiB total, and 256 KiB per note. The supported frontmatter subset
+  includes text, numbers, booleans, null, dates written as `YYYY-MM-DD`,
+  and flat lists, with a 64 Ki-character header cap. Unsupported and
+  duplicate fields are omitted and partial coverage is shown. Base here
+  does not open or save Obsidian `.base` definitions or run Dataview scripts.
 
 See the [development handbook](DEVELOPMENT.md) for subpackage boundaries and
 the Base, Dataview and editing sequence. No plugin runtime, write path or

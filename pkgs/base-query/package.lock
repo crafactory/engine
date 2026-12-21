@@ -1,0 +1,1 @@
+(npl-lock (format 1) (git) (packages ("196c3c4c651d078205c72e084bc00dc1f1e5750e753e655b8aad041b74bd329d" ()) ("e5675a7d9119c9e81607fbcdc6c88a72d89ed097120ac249f0d56a454abb0149" ((path "../properties")))))

@@ -2,7 +2,8 @@
         (only (npl fs) fs-realpath fs-make-directory fs-symlink fs-delete-file fs-rename
               make-directory* delete-directory* path-join)
         (only (npl string) string-contains)
-        (engine vault) (crafactory graph) (crafactory canvas))
+        (engine vault) (engine base-index) (crafactory graph) (crafactory canvas)
+        (crafactory base-query) (crafactory properties))
 
 (define fixtures (if (file-exists? "native/tests/fixtures/vault/00 Home.md")
                      "native/tests/fixtures/vault" "tests/fixtures/vault"))
@@ -159,6 +160,34 @@
     (test-assert "canvas is not an allowed Markdown read" (fails? (lambda () (vault-read book path))))
     (test-assert "canvas cannot read arbitrary files"
       (fails? (lambda () (vault-read-canvas book "../Research map.canvas"))))))
+
+(test-group "Read-only property index"
+  (let* ((book (vault-open fixtures)) (index (vault-base-index book)) (rows (base-index-rows index)))
+    (test-equal "notes without frontmatter still appear" 8 (length rows))
+    (test-assert "small fixture properties are fully covered" (not (base-index-partial? index)))
+    (test-equal "metadata is indexed from the same real files the reader opens"
+      '("Projects/Storage.md" "Projects/Policy.markdown")
+      (map base-row-path (base-query rows '(#("tags" contains "storage")) "priority" #t)))
+    (test-eq "dates keep their type through storage and query" 'date
+      (property-kind (base-cell (car rows) "due"))))
+  (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
+                   (if (file-exists? "native/package.meta") "native/build" "build")))
+         (work (path-join root "vault-properties-test")))
+    (define (put name text)
+      (call-with-output-file (path-join work name) (lambda (p) (write-string text p))))
+    (dynamic-wind
+      (lambda () (make-directory* root) (fs-make-directory work))
+      (lambda ()
+        (put "Small.md" "---\nstatus: active\nlayout: {a: b}\n---\n# Small")
+        (put "Oversize.md" (make-string (+ 1 (* 256 1024)) #\x))
+        (let* ((index (vault-base-index (vault-open work))) (rows (base-index-rows index)))
+          (test-equal "total counts even the unread rows" 2 (base-index-total index))
+          (test-equal "oversize note is not a blank row" '("Small.md") (map base-row-path rows))
+          (test-assert "unsupported metadata and read limits leave coverage gaps" (base-index-partial? index))
+          (test-equal "unsupported field counts by note" 1 (base-index-unsupported index))
+          (test-equal "recognized properties survive an unsupported field" "active"
+            (property-value (base-cell (car rows) "status")))))
+      (lambda () (delete-directory* work)))))
 
 (test-end "Native Vault")
 (finish-tests "Native Vault")

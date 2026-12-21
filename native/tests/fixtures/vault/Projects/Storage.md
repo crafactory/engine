@@ -1,3 +1,11 @@
+---
+status: accepted
+priority: 2
+due: 2027-01-12
+tags: [storage, architecture]
+owner: Research
+---
+
 # Storage decision
 
 ## Context

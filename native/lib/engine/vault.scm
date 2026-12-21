@@ -65,6 +65,10 @@
 (define (vault-read vault relative)
   (vault-read-kind vault relative 'note note-byte-limit))
 
+(define (vault-read-note/limit vault relative limit)
+  (unless (vault-note? vault relative) (error "Not an indexed note" relative))
+  (store-read/limit (vault-store vault) relative (min limit note-byte-limit)))
+
 (define (vault-read-canvas vault relative)
   (vault-read-kind vault relative 'canvas (* 1024 1024)))
 
