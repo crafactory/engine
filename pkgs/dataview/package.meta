@@ -1,0 +1,7 @@
+(package
+  (schema-version 3)
+  (name crafactory-dataview)
+  (version "0.1.0")
+  (dependencies (path "../properties") (path "../base-query"))
+  (libraries ((crafactory dataview) "lib/crafactory/dataview.sld"))
+  (tests "tests/dataview-test.scm"))

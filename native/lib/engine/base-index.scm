@@ -9,7 +9,7 @@
   (or (> (base-index-unsupported index) 0)
       (< (length (base-index-rows index)) (base-index-total index))))
 
-;; Only when entering Base. A missing row means we could not read that note;
+;; Shared read-only snapshot for Base and Dataview. A missing row means we could not read that note;
 ;; an empty property map on a readable row is still a valid, visible note.
 (define (vault-base-index vault)
   (let* ((paths (vault-notes vault)) (total (length paths)))

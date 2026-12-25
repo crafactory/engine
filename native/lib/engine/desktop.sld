@@ -12,6 +12,7 @@
           (engine board)
           (engine base-view)
           (engine base-index)
+          (engine dataview)
           (engine exploration)
           (engine vault))
   (include "desktop.scm"))

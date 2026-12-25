@@ -1,5 +1,5 @@
 (define-library (crafactory properties)
-  (export split-frontmatter properties-read property-kind property-value property-display)
+  (export split-frontmatter properties-read property-read-scalar property-kind property-value property-display)
   (import (scheme base) (scheme char) (scheme inexact) (npl json)
           (only (npl list) filter)
           (only (npl string) string-index string-join string-trim-both string-contains)

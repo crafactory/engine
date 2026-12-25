@@ -1,8 +1,7 @@
 # Crafactory Engine native knowledge workspace
 
-This is the first NPL/mynpl migration slice, alongside the Electron application.
-It opens an existing Vault as a read-only directory. The regular Engine startup,
-storage format, release workflows, and plugin host are unchanged.
+The NPL/mynpl workspace opens an existing Vault as a read-only directory.
+The legacy Electron and Android trees remain in the repository but are frozen.
 
 ## Linux development
 
@@ -21,10 +20,10 @@ bash native/verify-linux.sh
 ```
 
 The script fetches the exact merged mynpl revision in `native/mynpl.rev`, builds
-the UI library through the NPL package driver, runs locked tests for eight subpackages and the workspace,
+the UI library through the NPL package driver, runs locked tests for nine subpackages and the workspace,
 builds `engine-native` and captures wide light, wide dark, compact light,
-local map, quick-open, and light/dark frames for both Canvas and Base with the
-tracked Northstar fixture Vault. It prints a unique
+local map, quick-open, and light/dark frames for Canvas, Base and Dataview
+with tracked fixture Vaults. It prints a unique
 `native/build/verify.*` directory containing the binary and the frames. To start
 the desktop app, run the printed binary with an optional Vault directory:
 
@@ -69,6 +68,10 @@ without a persistent address field. There is no OS folder chooser yet.
   for typed sorting, and open a note from its row. **Refresh** rereads
   properties for the current Vault file snapshot; reopen the Vault to
   discover files added since it was opened.
+- **Dataview:** A Markdown fence with info string `dataview` renders live
+  read-only query results in the note. Click a result to open the original
+  note. **Refresh** rereads the same property snapshot used by Base.
+  Edit the fence in your Markdown editor; Engine does not save notes yet.
 - **Focus and compact windows:** **Focus** hides both side panes; the left rail
   can restore navigation directly. At narrow sizes, **Context** opens the
   right pane on demand and replaces the Explorer when there is not room for
@@ -110,6 +113,40 @@ without a persistent address field. There is no OS folder chooser yet.
   and flat lists, with a 64 Ki-character header cap. Unsupported and
   duplicate fields are omitted and partial coverage is shown. Base here
   does not open or save Obsidian `.base` definitions or run Dataview scripts.
+
+## Dataview syntax
+
+Put each clause on its own line. For example:
+
+````markdown
+```dataview
+TABLE priority, status, due
+FROM "Projects"
+WHERE status = "review"
+WHERE priority > 0
+SORT priority ASC
+LIMIT 20
+```
+````
+
+- Start with `LIST` (note paths only) or `TABLE` followed by one to four comma-separated property names.
+  Use unquoted names starting with an ASCII letter or underscore, followed by letters, digits, underscores, dots or hyphens.
+- Optional clauses must appear in this order: `FROM "Vault-relative folder"`,
+  up to eight `WHERE property = | < | > literal` lines (combined with AND),
+  `SORT property [ASC|DESC]`, then `LIMIT 1..100`. A folder includes its descendants.
+- Literals are double-quoted JSON strings, decimal numbers, booleans, null,
+  or bare dates such as `2027-01-08`. Text uses Base's case-insensitive
+  comparison. Types are not coerced; null equality does not match absent
+  properties. Default sorting is by `file.path ASC`; a property sort keeps
+  missing and null values last, with the path as a stable tiebreaker.
+- The default and maximum result limit is 100; the card reports matches
+  before LIMIT and displays up to five results per page. Only the first
+  12 Dataview blocks per note are evaluated, with up to 4,096 characters
+  per query. Counts reflect the indexed snapshot, not unread notes.
+- This is a DQL subset, not full Obsidian Dataview compatibility. Functions,
+  inline queries, expressions, tags as sources, and DataviewJS execution
+  are not supported. An unsupported clause shows a diagnostic rather than
+  silently running a different query.
 
 See the [development handbook](DEVELOPMENT.md) for subpackage boundaries and
 the Base, Dataview and editing sequence. No plugin runtime, write path or

@@ -11,6 +11,7 @@
     (path "../pkgs/article-renderer")
     (path "../pkgs/properties")
     (path "../pkgs/base-query")
+    (path "../pkgs/dataview")
     (path "../pkgs/canvas"))
   (libraries
     ((engine vault) "lib/engine/vault.sld")
@@ -19,6 +20,7 @@
     ((engine board) "lib/engine/board.sld")
     ((engine base-index) "lib/engine/base-index.sld")
     ((engine base-view) "lib/engine/base-view.sld")
+    ((engine dataview) "lib/engine/dataview.sld")
     ((engine navigation) "lib/engine/navigation.sld")
     ((engine exploration) "lib/engine/exploration.sld")
     ((engine desktop) "lib/engine/desktop.sld"))

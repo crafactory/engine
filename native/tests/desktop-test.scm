@@ -6,6 +6,8 @@
 
 (define fixtures (if (file-exists? "native/tests/fixtures/vault/00 Home.md")
                      "native/tests/fixtures/vault" "tests/fixtures/vault"))
+(define dataview-fixtures (if (file-exists? "native/tests/fixtures/dataview/00 Register.md")
+                              "native/tests/fixtures/dataview" "tests/fixtures/dataview"))
 
 (define (find-id ui id)
   (ui-auto-find ui (lambda (node) (equal? id (node-prop-ref node 'engine-id #f)))))
@@ -38,6 +40,31 @@
          (<= (+ (cadr rect) (list-ref rect 3)) height))))
 
 (test-begin "Engine native workspace")
+
+(test-group "Embedded Dataview reads the shared property snapshot"
+  (let ((ui (screen (vault-open dataview-fixtures) 1360)))
+    (test-assert "query stays in the note" (has ui "Project register"))
+    (test-assert "table shows the real result count" (has ui "6 matching notes"))
+    (test-assert "unsupported metadata is visible as partial coverage" (contains ui "Partial coverage"))
+    (test-assert "first page has an on-screen result"
+                 (visible-in-window? ui '(dataview 0 "Projects/Archive.md") 1360 820))
+    (test-assert "first page does not mount sixth note" (not (find-id ui '(dataview 0 "Projects/Sync.md"))))
+    (click ui '(dataview 0 next))
+    (test-assert "pagination mounts the remaining note" (find-id ui '(dataview 0 "Projects/Sync.md")))
+    (click ui '(dataview 0 refresh))
+    (test-assert "refresh restarts the query at page one" (find-id ui '(dataview 0 "Projects/Archive.md")))
+    (test-assert "nested fenced LIST is rendered" (find-id ui '(dataview 1 "Projects/Catalog.md")))
+    (test-assert "unsupported queries are diagnosed in place" (has ui "Line 1: Start with LIST or TABLE"))
+    (test-assert "DataviewJS stays ordinary code" (contains ui "console.log"))
+    (click ui '(dataview 0 "Projects/Archive.md"))
+    (test-assert "opens the original note" (has ui "Archive design"))
+    (click ui 'back)
+    (test-assert "history returns to note and live query" (has ui "6 matching notes"))
+    (click ui 'show-base)
+    (test-assert "Base also opens in this Vault" (has ui "WORKSPACE / BASE")))
+  (let ((ui (screen (vault-open dataview-fixtures) 850)))
+    (test-assert "compact view keeps the result clickable in the window"
+                 (visible-in-window? ui '(dataview 0 "Projects/Archive.md") 850 820))))
 
 (test-group "Launch, Vault picker and folder tree"
   (let ((ui (screen #f 1360)))

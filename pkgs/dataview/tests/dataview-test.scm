@@ -1,0 +1,53 @@
+(import (scheme base) (npl test) (crafactory properties) (crafactory base-query) (crafactory dataview))
+
+(define (row path text)
+  (let-values (((fields partial?) (properties-read (string-append "---\n" text "\n---\n"))))
+    (make-base-row path fields)))
+(define rows
+  (list (row "Projects/Archive/old.md" "rank: 10\ndue: 2027-03-07\nstate: open\nready: true")
+        (row "Projects/a.md" "rank: 2\ndue: 2027-01-08\nstate: open\nready: true")
+        (row "Projects/b.md" "rank: '2'\nstate: open")
+        (row "Projects/c.md" "rank: 20\nstate: 'with a \"quote\"'\nready: null")
+        (row "Projects/d.md" "state: draft")
+        (row "Projects-old/y.md" "rank: 99\nstate: open")
+        (row "z.md" "rank: 999\nstate: open")))
+(define (parsed text)
+  (let-values (((query problem) (dataview-parse text)))
+    (if query query (error problem))))
+(define (run text)
+  (let-values (((hits total) (dataview-run (parsed text) rows)))
+    (cons total (map base-row-path hits))))
+(define (message text)
+  (let-values (((query problem) (dataview-parse text))) (and (not query) problem)))
+
+(test-begin "Dataview")
+(test-equal "TABLE projects only explicit columns" '("rank" "state") (dataview-columns (parsed "table rank, state")))
+(test-equal "LIST has no property columns" '() (dataview-columns (parsed "\n list\r\n")))
+(test-equal "folder segments, typed AND predicates, descending sort and post-sort limit"
+            '(2 "Projects/Archive/old.md")
+            (run "TABLE rank, state\nFROM \"Projects\"\nWHERE rank > 1\nWHERE state = \"open\"\nSORT rank DESC\nLIMIT 1"))
+(test-equal "no implicit numeric coercion" '(1 "Projects/b.md")
+            (run "LIST\nFROM \"Projects\"\nWHERE rank=\"2\""))
+(test-equal "date and boolean comparisons" '(1 "Projects/Archive/old.md")
+            (run "LIST\nWHERE due > 2027-02-01\nWHERE ready = true"))
+(test-equal "null is distinct from missing" '(1 "Projects/c.md")
+            (run "LIST\nWHERE ready = null"))
+(test-equal "escaped text" '(1 "Projects/c.md")
+            (run "LIST\nWHERE state = \"with a \\\"quote\\\"\""))
+(test-equal "no matches is a successful query" '(0) (run "LIST\nFROM \"Unknown\""))
+(test-equal "path sort override" '(7 "z.md") (run "LIST\nSORT file.path DESC\nLIMIT 1"))
+(test-equal "diagnostic preserves the source line" "Line 3: LIMIT must be an integer from 1 to 100"
+            (message "LIST\n\nLIMIT 101"))
+(test-group "Reject unsupported input without a fallback query"
+  (for-each (lambda (source) (test-assert source (string? (message source))))
+            (list "" "TASK" "LIST x" "TABLE" "TABLE rank rank" "TABLE rank, rank"
+                  "TABLE a,b,c,d,e" "TABLE rank AS Score" "LIST\nFROM Projects"
+                  "LIST\nFROM \"../Projects\"" "LIST\nFROM \"/Projects\""
+                  "LIST\nFROM \"Projects//Archive\"" "LIST\nFROM \"Projects/\""
+                  "LIST\nWHERE rank >= 2" "LIST\nWHERE state = open" "LIST\nWHERE state = \"open"
+                  "LIST\nWHERE state = \"\\q\"" "LIST\nWHERE rank = (read)"
+                  "LIST\nWHERE ready < true" "LIST\nWHERE rank = 1 OR rank = 2"
+                  "LIST\nSORT rank\nFROM \"Projects\"" "LIST\nLIMIT 1\nLIMIT 2"
+                  "LIST\nLIMIT -1" "LIST\nLIMIT 1e1" (make-string 4097 #\x))))
+(test-end "Dataview")
+(finish-tests "Dataview")
