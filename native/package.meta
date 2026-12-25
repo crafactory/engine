@@ -21,6 +21,7 @@
     ((engine base-index) "lib/engine/base-index.sld")
     ((engine base-view) "lib/engine/base-view.sld")
     ((engine dataview) "lib/engine/dataview.sld")
+    ((engine editor) "lib/engine/editor.sld")
     ((engine navigation) "lib/engine/navigation.sld")
     ((engine exploration) "lib/engine/exploration.sld")
     ((engine desktop) "lib/engine/desktop.sld"))

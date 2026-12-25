@@ -1,0 +1,8 @@
+(define-library (engine editor)
+  (export editor-overlay)
+  (import (scheme base) (scheme cxr) (npl ui) (engine widgets)
+          (only (npl bitwise) fxand)
+          (only (npl ui text-edit) text-x-for-col text-buffer-lines text-buffer-cursor-line-col text-buffer-cursor)
+          (only (npl ui native) MOD-SHIFT MOD-CTRL MOD-SUPER KEY-ESCAPE)
+          (only (npl ui scene) node-prop-set! node-scroll-x node-scroll-y node-scroll-set!))
+  (include "editor.scm"))

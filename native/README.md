@@ -1,6 +1,7 @@
 # Crafactory Engine native knowledge workspace
 
-The NPL/mynpl workspace opens an existing Vault as a read-only directory.
+The NPL/mynpl workspace opens an existing Vault and edits Markdown notes in place
+only when you explicitly save them.
 The legacy Electron and Android trees remain in the repository but are frozen.
 
 ## Linux development
@@ -22,7 +23,7 @@ bash native/verify-linux.sh
 The script fetches the exact merged mynpl revision in `native/mynpl.rev`, builds
 the UI library through the NPL package driver, runs locked tests for nine subpackages and the workspace,
 builds `engine-native` and captures wide light, wide dark, compact light,
-local map, quick-open, and light/dark frames for Canvas, Base and Dataview
+local map, quick-open, and light/dark frames for Canvas, Base, Dataview and the source editor
 with tracked fixture Vaults. It prints a unique
 `native/build/verify.*` directory containing the binary and the frames. To start
 the desktop app, run the printed binary with an optional Vault directory:
@@ -71,7 +72,12 @@ without a persistent address field. There is no OS folder chooser yet.
 - **Dataview:** A Markdown fence with info string `dataview` renders live
   read-only query results in the note. Click a result to open the original
   note. **Refresh** rereads the same property snapshot used by Base.
-  Edit the fence in your Markdown editor; Engine does not save notes yet.
+  Choose **Edit Markdown** on the note to change the fence in Engine.
+- **Edit Markdown:** Open a note and choose **Edit Markdown** to edit the full
+  source, including frontmatter and query fences. The editor supports
+  multiline input, clipboard, IME and undo/redo within the draft. Use
+  **Save note** or Ctrl+S to commit. Cancel/Esc asks before discarding
+  dirty text. Saving refreshes the preview, links and property results.
 - **Focus and compact windows:** **Focus** hides both side panes; the left rail
   can restore navigation directly. At narrow sizes, **Context** opens the
   right pane on demand and replaces the Explorer when there is not room for
@@ -79,12 +85,20 @@ without a persistent address field. There is no OS folder chooser yet.
 
 ## Behavior and boundaries
 
-- **Read only:** Indexes regular `.md` and `.markdown` notes and `.canvas` boards,
+- **Local Vault:** Indexes regular `.md` and `.markdown` notes and `.canvas` boards,
   including nested and Unicode paths. Hidden entries, unsupported files and symlinks are skipped.
   Opening a Vault does not initialize directories or write metadata. The
   screenshot tool refuses to write inside the opened Vault or over an existing
-  file. This is a local desktop reader, not an isolation boundary against a
+  file. This is a local desktop workspace, not an isolation boundary against a
   process concurrently replacing paths.
+- **Save scope:** The source editor supports existing UTF-8 Markdown notes up to
+  256 KiB. It compares current bytes with the original and refuses to replace
+  a changed file, retaining the draft to copy or discard. Save stages a
+  temporary sibling and uses rename; it preserves ordinary permissions and
+  refuses symlinks, hard-linked files and files without owner-write permission.
+  It does not implement filesystem compare-and-swap, power-loss durability,
+  or draft recovery after quitting. Base and Dataview results are navigation,
+  not editable grids. No create, rename, delete, Canvas edit or automatic save.
 - **Search:** Typing filters note names and paths. **Search contents** explicitly
   scans bounded note text in addition to paths (up to 512 files or 16 MiB per
   scan) and labels partial results. The list is paged; opening a note reads only
@@ -149,5 +163,5 @@ LIMIT 20
   silently running a different query.
 
 See the [development handbook](DEVELOPMENT.md) for subpackage boundaries and
-the Base, Dataview and editing sequence. No plugin runtime, write path or
-native installer is included here.
+the Base, Dataview and editing sequence. No plugin runtime or native installer
+is included here.

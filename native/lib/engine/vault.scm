@@ -13,6 +13,7 @@
   (hash-table-set! table key (if (lookup table key) 'ambiguous path)))
 
 (define note-byte-limit (* 4 1024 1024))
+(define note-edit-limit (* 256 1024))
 
 (define (vault-root vault) (store-root (vault-store vault)))
 (define (vault-canvases vault) (store-paths (vault-store vault) 'canvas))
@@ -64,6 +65,12 @@
 
 (define (vault-read vault relative)
   (vault-read-kind vault relative 'note note-byte-limit))
+
+(define (vault-read-edit vault relative)
+  (vault-read-kind vault relative 'note note-edit-limit))
+
+(define (vault-save-note! vault relative original replacement)
+  (store-replace! (vault-store vault) relative 'note original replacement note-edit-limit))
 
 (define (vault-read-note/limit vault relative limit)
   (unless (vault-note? vault relative) (error "Not an indexed note" relative))

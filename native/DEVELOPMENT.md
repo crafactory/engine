@@ -62,6 +62,7 @@ mynpl 已切到 [多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `
 | [article](lib/engine/article.sld) / [board](lib/engine/board.scm) | 注入 Engine 主题和控件；以 mynpl painter 执行画布绘制，文件节点只打开 Vault 内索引的文件。 |
 | [base-index](lib/engine/base-index.scm) / [base-view](lib/engine/base-view.scm) | 首次打开 Base 或含有效 Dataview 查询的笔记后才扫描 Vault。两处共用一个按需刷新、含覆盖信息的类型化属性快照；筛选和排序不读磁盘。 |
 | [dataview](lib/engine/dataview.scm) | 识别原始 Markdown AST 的 Dataview 围栏，将查询结果放回原位置；在原生界面处理错误、覆盖提示、分页与跳转。 |
+| [editor](lib/engine/editor.scm) | 复用 mynpl 多行输入缓冲，提供可滚动的 Markdown 源文编辑器、保存入口和脏草稿确认。桌面控制器持有原始字节，保存后重建视图与派生索引。 |
 | [navigation](lib/engine/navigation.scm) | 快速打开的排名，以及局部关系图对同一目标和双向关系的归并。 |
 | [exploration](lib/engine/exploration.scm) | 快速打开弹窗、键盘选择，以及可点击的局部图节点。 |
 | [desktop](lib/engine/desktop.scm) / [widgets](lib/engine/widgets.scm) | Vault、标签页和历史的状态协同；mynpl 信号、主题、弹窗和各面板。 |
@@ -71,7 +72,7 @@ mynpl 已切到 [多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `
 
 | 子包 | 提供 | 暂不承诺 |
 | --- | --- | --- |
-| [vault-store](../pkgs/vault-store) | 类型分类与有序目录快照；`store-read/limit` 返回字节和实际预算消耗，已知过大的文件不读取。 | 不写文件、不追踪变更；读取前复核路径和文件类型，不把检查当作并发攻击隔离。 |
+| [vault-store](../pkgs/vault-store) | 类型分类、有序目录快照、有界读取。显式保存用 `store-replace!` 比较原始字节、同目录暂存并重命名替换已索引文件。 | 不建新的笔记、不追踪变更，不承诺文件系统 CAS 或断电持久性；路径复核不是针对其他进程并发换路径的隔离。 |
 | [knowledge-graph](../pkgs/knowledge-graph) | 用 Vault 相对路径作为节点 ID；正反向邻接、扫描覆盖、确定性的有界最短跳数查询。 | 不持久化。已扫描但无出链的笔记与未扫描的节点可区分；索引不全时，有路径不保证全局最短，没路径不等于不存在。 |
 | [properties](../pkgs/properties) | 统一识别 frontmatter 边界，读取平面属性和标量列表。返回类型化字段与是否省略字段；重复键不猜测。 | 不是通用 YAML 解析器，不解析嵌套映射、锚点、自定义标签或块字符串，不回写。 |
 | [base-query](../pkgs/base-query) | 输入 `(make-base-row path fields)`；输出稳定顺序。支持路径和属性包含检索、属性存在性、同类型比较与有类型的排序。 | 不接触 Vault、UI 或脚本执行，不读写 Obsidian 的 `.base` 定义。 |
@@ -89,8 +90,9 @@ mynpl 已切到 [多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `
 
 1. **命名 Base 视图：** Base 和 Dataview 已共享只读属性索引和类型化查询。下一步为命名视图、保存配置及
    Obsidian `.base` 兼容各自定义格式契约。测量大 Vault 首次打开和更新时延后再决定持久层。
-2. **编辑事务 → Template → Slash Commands → Table Editing：** 先实现源跨度、冲突检测、原子保存和撤销。
-   模板展开和斜杠命令共用编辑事务；表格编辑要覆盖转义管道、行列变更和未编辑内容逐字节不变。
+2. **Template → Slash Commands → Table Editing：** 源文编辑已经有草稿撤销、冲突检测和单文件替换。
+   后续把模板展开和斜杠命令做成可撤销的源文编辑操作；表格编辑还需要源跨度，并验证转义管道、
+   行列变更和未编辑内容逐字节不变。
 3. **Canvas 后续：** 先接缩放、平移和可键盘遍历的节点选择。编辑要等写接口就绪，再做节点移动、
    连线编辑、未知字段保留和现有用户画布的无损往返验收。
 
