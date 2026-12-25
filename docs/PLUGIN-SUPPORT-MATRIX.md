@@ -2,7 +2,9 @@
 
 This document is the single tracking surface for **verified external-plugin compatibility**. It
 records only pinned release bytes exercised as black-box inputs; it is not a claim that every
-plugin or API works. How to work on compatibility is distilled in [REPLICATION-PLAYBOOK.md](REPLICATION-PLAYBOOK.md); concrete commands and checklists are in [REPLICATION-RUNBOOK.md](REPLICATION-RUNBOOK.md).
+plugin or API works. This is a frozen runtime record; workflow and commands remain available in the
+[archived playbook](https://github.com/crafactory/engine/blob/f7dc63ca0f18e6415ac116e117bed4241204bc7d/docs/REPLICATION-PLAYBOOK.md) and
+[archived runbook](https://github.com/crafactory/engine/blob/f7dc63ca0f18e6415ac116e117bed4241204bc7d/docs/REPLICATION-RUNBOOK.md).
 Detailed API boundaries remain in
 [PLUGIN-COMPATIBILITY.md](PLUGIN-COMPATIBILITY.md), and per-run evidence remains in
 [TRUSTED-RENDERER-PLUGIN-TESTS.md](TRUSTED-RENDERER-PLUGIN-TESTS.md) and

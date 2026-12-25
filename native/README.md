@@ -1,7 +1,9 @@
 # Crafactory Engine native knowledge workspace
 
-The NPL/mynpl workspace opens an existing Vault and edits Markdown notes in place
-only when you explicitly save them.
+The NPL/mynpl workspace opens an existing Vault. Existing Markdown notes can be
+edited through the Edit Markdown source dialog and saved explicitly. This is
+not inline Live Preview or autosave; see the [product targets](../docs/PRODUCT-FEATURES.md)
+and [acceptance cases](../docs/PRODUCT-ACCEPTANCE.md).
 The legacy Electron and Android trees remain in the repository but are frozen.
 
 ## Linux development

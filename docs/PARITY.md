@@ -1,4 +1,8 @@
-# Functional parity and current gaps
+# Frozen Electron parity and historical gaps
+
+This ledger is retained for the frozen client and inventory scripts. Its Electron
+and Android scope is historical. The Linux native roadmap and gate are in
+[product features](PRODUCT-FEATURES.md) and [acceptance cases](PRODUCT-ACCEPTANCE.md).
 
 This is a workflow comparison, not a parity percentage or a claim of reference-equivalent
 behavior. The official core-plugin index was checked on 2026-11-06 UTC; it currently lists
@@ -7,9 +11,9 @@ Footnotes view and Tags view, and no longer lists Format converter as a core plu
 Sync and Publish remain excluded by project policy; free extensions, Android, editing
 behavior and community-plugin compatibility remain in scope.
 
-The generated [feature checklist](FEATURE-CHECKLIST.md) is the acceptance ledger.
+The generated [feature checklist](FEATURE-CHECKLIST.md) is the frozen acceptance ledger.
 [PLUGIN-SUPPORT-MATRIX.md](PLUGIN-SUPPORT-MATRIX.md) is the single per-plugin verdict tracker;
-do not copy its verdicts into a second matrix. [VERIFICATION.md](VERIFICATION.md) records
+do not copy its verdicts into a second matrix. The [archived verification record](https://github.com/crafactory/engine/blob/f7dc63ca0f18e6415ac116e117bed4241204bc7d/docs/VERIFICATION.md) records
 frozen executions, not permanently valid counts. [ANDROID.md](ANDROID.md) records the
 framework decision, native acceptance and Android-specific limitations.
 
@@ -40,10 +44,10 @@ layout, undo, input-method or plugin behavior.
 
 | Workflow | Current Engine evidence | Remaining boundary |
 | --- | --- | --- |
-| Live tables | Measured columns and edit-control heights survive entering/exiting edits. An edit-owned ResizeObserver adapts the grid without discarding the draft/focus. Composition-aware Enter/Tab/Escape and deferred blur retain the draft through final composition input; ordinary keys keep their save/navigation/cancel behavior. | Arbitrary nested syntax, every theme/font/zoom, assistive technology and all touch/IME workflows are not certified. See the bounded table IME checks in [QA-CANVAS-LIVE-EDIT.md](QA-CANVAS-LIVE-EDIT.md); browser protocol events are not native IME certification. |
+| Live tables | Measured columns and edit-control heights survive entering/exiting edits. An edit-owned ResizeObserver adapts the grid without discarding the draft/focus. Composition-aware Enter/Tab/Escape and deferred blur retain the draft through final composition input; ordinary keys keep their save/navigation/cancel behavior. | Arbitrary nested syntax, every theme/font/zoom, assistive technology and all touch/IME workflows are not certified. See the bounded [archived table IME checks](https://github.com/crafactory/engine/blob/f7dc63ca0f18e6415ac116e117bed4241204bc7d/docs/QA-CANVAS-LIVE-EDIT.md); browser protocol events are not native IME certification. |
 | Live images and diagrams | Unchanged image/diagram DOM survives typing and unrelated-note refresh. Real source changes still invalidate. Root-note assets resolve; modified asset metadata selectively refreshes decoded bytes. | External writers with indistinguishable metadata, every image format and all plugin renderers are unverified. |
 | Mermaid labels | Native SVG text renders labels under mandatory DOMPurify; HTML-label output is not restored by weakening sanitization. | Every Mermaid diagram type and visual equivalence remain unverified. |
-| Source/live continuity | Shared editor document, selection, history compartments and original live-stability regressions are retained. Browser, Electron and actual Linux-package regressions cover the named geometry/identity failures. | Finite regressions do not prove that all geometry shifts or all editor bugs are fixed. See [QA-CANVAS-LIVE-EDIT.md](QA-CANVAS-LIVE-EDIT.md). |
+| Source/live continuity | Shared editor document, selection, history compartments and original live-stability regressions are retained. Browser, Electron and actual Linux-package regressions cover the named geometry/identity failures. | Finite regressions do not prove that all geometry shifts or all editor bugs are fixed. See the [archived editing QA](https://github.com/crafactory/engine/blob/f7dc63ca0f18e6415ac116e117bed4241204bc7d/docs/QA-CANVAS-LIVE-EDIT.md). |
 | Footnote syntax and view | Existing `markdown-it-footnote` rendering plus a lazy native panel listing named, repeated, inline and unreferenced footnotes, with exact-source editing/navigation. See [workflow contract](FOOTNOTES.md). | Source presence is not final-head acceptance; current increment adds browser, desktop-byte/restart and Android checks. Installed-reference visual/interaction comparison remains outstanding. |
 
 The accepted Live Editing repair is

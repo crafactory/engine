@@ -1,14 +1,18 @@
 # Crafactory Engine NPL 开发手册
 
-后续开发以 Linux 上的 NPL/mynpl 工作台为准。它读取现有 Markdown Vault，
-目前不写文件，也不加载 Electron 或 Obsidian 插件。Electron、Node.js/Web
-和 Capacitor Android 代码及历史发布保持原样，不作为新功能的实现目标。
+后续开发以 Linux 上的 NPL/mynpl 工作台为准。它打开现有 Markdown Vault，
+支持已有笔记的显式源文保存，不加载 Electron 或 Obsidian 插件。Electron、Node.js/Web
+和 Capacitor Android 保持冻结，不作为新功能的实现目标。
+
+[功能目标与知识工作流](../docs/PRODUCT-FEATURES.md)是唯一产品清单；用
+[功能验收用例](../docs/PRODUCT-ACCEPTANCE.md)核对行为、失败路径与通过证据。
+现有弹窗编辑是过渡实现；默认原位 Live Preview 及自动保存尚未交付。
 
 ## 构建与验证
 
 | 路径 | 触发方式 | 做什么 |
 | --- | --- | --- |
-| [Native Vault](../.github/workflows/native-vault.yml) | `native/`、`pkgs/` 或工作流变更的 PR 和 `main` 推送；也支持手动触发 | 准备锁定的 mynpl，分别以 `npl --locked test` 验证八个子包与工作台，再用 `npl --locked build` 构建原生二进制，上传九张原生截图。新提交会取消同一 ref 上未完成的旧验证。 |
+| [Native Vault](../.github/workflows/native-vault.yml) | `native/`、`pkgs/` 或工作流变更的 PR 和 `main` 推送；也支持手动触发 | 准备锁定的 mynpl，分别以 `npl --locked test` 验证九个子包与工作台，再用 `npl --locked build` 构建原生二进制，上传验证脚本生成的原生截图。新提交会取消同一 ref 上未完成的旧验证。 |
 | 本地开发 | `bash native/verify-linux.sh` | 运行与 CI 相同的测试、构建和截图；输出目录为 `native/build/verify.*`。 |
 | Electron、Web、Android | 不再由 CI 运行 | 移除了 Node/Playwright 验证、三平台 Electron 打包、Android APK/模拟器测试，以及手动 Linux 预发布和插件语料工作流。原始脚本、源码和历史产物仍可追溯。 |
 
@@ -34,9 +38,8 @@ CI 构建的是 Linux 开发二进制，不打包或发布安装器，也不代�
 `bash native/bootstrap-mynpl.sh` 准备解析器；文章渲染包的测试还需要验证脚本准备的
 mynpl 原生库和 SDK 库路径。CI 的 SDK selector 当前为 `master`，会在日志记录
 实际提交；mynpl pin 不等于 SDK pin。排查行为差异时先对齐 SDK 提交、mynpl pin、
-Vulkan 驱动和字体，而不是更新锁文件碰运气。此次适配验证的 SDK 是
-[NPL 7ec7a2c](https://github.com/kimmywork/npl/commit/7ec7a2cb87599b5ee4e142e9af63bd3c9c5e91ee)，
-mynpl 已切到 [多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl ui)` 聚合包
+Vulkan 驱动和字体，而不是更新锁文件碰运气。
+mynpl 使用[多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl ui)` 聚合包
 获得公开组件，不再引入 Engine 已不用的 Fieldbook 示例依赖。[mynpl #6](https://github.com/npl-lang/mynpl/pull/6)
 新增静态链接元数据；Engine 继续显式使用 shared 模式，本次不增加静态打包矩阵。升级 mynpl pin 后，如本地已有旧检出，
 先移走 `native/.deps/mynpl`，再重跑验证脚本。
