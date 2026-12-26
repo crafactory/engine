@@ -1,5 +1,6 @@
 (import (scheme base) (scheme file) (scheme process-context)
-        (only (npl fs) make-directory* delete-directory* path-join fs-symlink)
+        (only (npl fs) make-directory* delete-directory* path-join fs-symlink fs-chmod
+              fs-stat-mode fs-lstat fs-list-directory read-file-string)
         (only (npl string) string-suffix?)
         (npl test) (crafactory store))
 (define root (path-join (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP") ".") "store-test-data"))
@@ -31,7 +32,32 @@
       (let-values (((bytes used) (store-read/limit s "nested/A.md" 2)))
         (test-assert "known oversize costs no read bytes" (and (not bytes) (= used 0))))
       (let-values (((bytes used) (store-read/limit s "Z.md" 0)))
-        (test-assert "empty file fits zero budget" (and (= (bytevector-length bytes) 0) (= used 0))))))
+        (test-assert "empty file fits zero budget" (and (= (bytevector-length bytes) 0) (= used 0))))
+      (let* ((target (path-join root "nested/A.md"))
+             (edited "标题\r\nUnicode stays intact\r\n")
+             (old (string->utf8 "abc"))
+             (new (string->utf8 edited)))
+        (fs-chmod target #o640)
+        (test-equal "saves existing file via replacement" 'saved (store-replace! s "nested/A.md" 'note old new 150))
+        (test-equal "exact source survives binary write" edited (read-file-string target))
+        (test-equal "preserves ordinary permissions" #o640 (modulo (fs-stat-mode (fs-lstat target)) #o1000))
+        (test-equal "same bytes perform no replacement" 'unchanged (store-replace! s "nested/A.md" 'note new new 150))
+        (test-assert "conflict rejects a stale original"
+                     (throws? (lambda () (store-replace! s "nested/A.md" 'note old new 150))))
+        (test-assert "save cannot bypass the target kind"
+                     (throws? (lambda () (store-replace! s "Board.canvas" 'note (string->utf8 "{}") new 150))))
+        (test-assert "oversize replacement leaves current copy intact"
+                     (throws? (lambda () (store-replace! s "nested/A.md" 'note new (make-bytevector 151) 150))))
+        (fs-chmod target #o440)
+        (test-assert "does not bypass read-only owner permissions with rename"
+                     (throws? (lambda () (store-replace! s "nested/A.md" 'note new old 150))))
+        (test-equal "unsuccessful saves leave bytes alone" edited (read-file-string target))
+        (test-equal "successful saves clean stage files" '("A.md") (fs-list-directory (path-join root "nested")))
+        (delete-file target)
+        (fs-symlink "../Z.md" target)
+        (test-assert "replacement refuses a now-symlink target"
+                     (throws? (lambda () (store-replace! s "nested/A.md" 'note (make-bytevector 0) new 150))))
+        (test-equal "symlink destination is not written" "" (read-file-string (path-join root "Z.md"))))))
   (lambda () (delete-directory* root)))
 (test-end "Vault storage")
 (finish-tests "Vault storage")

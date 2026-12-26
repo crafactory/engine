@@ -1,0 +1,7 @@
+(define-library (crafactory dataview)
+  (export dataview-parse dataview-query? dataview-columns dataview-run)
+  (import (scheme base) (scheme char) (scheme cxr) (npl json)
+          (only (npl list) filter take)
+          (only (npl string) string-index string-prefix?)
+          (crafactory properties) (crafactory base-query))
+  (include "dataview.scm"))

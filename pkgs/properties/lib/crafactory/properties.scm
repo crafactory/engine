@@ -102,6 +102,8 @@
          #f)
         (else (property 'text s))))
 
+(define property-read-scalar scalar)
+
 (define (scalar-list fields)
   (and fields (<= (length fields) 128)
        (let loop ((rest fields) (out '()))

@@ -55,5 +55,5 @@ been pinned for pixel-level or exhaustive semantic comparison.
   each edit and restart, and isolation from the original native-probe note.
 
 Tests listed here are contracts, not self-attested passes. Frozen executions and final-head
-cloud runs belong in [VERIFICATION.md](VERIFICATION.md) and the PR record; the parent
+recorded runs are in the [archived verification record](https://github.com/crafactory/engine/blob/f7dc63ca0f18e6415ac116e117bed4241204bc7d/docs/VERIFICATION.md) and the PR record; the parent
 parity area remains unchecked until exhaustive reference workflows pass.

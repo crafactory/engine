@@ -1,6 +1,6 @@
 # Local plugin APIs
 
-Engine retains its original Worker API and adds an experimental, independently implemented CommonJS Obsidian API subset in 0.3.0. This is not full community-plugin compatibility. See `PLUGIN-SUPPORT-MATRIX.md`, `REPLICATION-PLAYBOOK.md`, `PLUGIN-COMPATIBILITY.md`, `API-COVERAGE.md` and `examples/plugins/compat-fixture`. Only local explicit installation is available; no marketplace or unattended installer.
+The frozen Electron host retains its original Worker API and an experimental, independently implemented CommonJS Obsidian API subset. This is not full community-plugin compatibility or a roadmap for NPL. See [the support matrix](PLUGIN-SUPPORT-MATRIX.md), [compatibility contract](PLUGIN-COMPATIBILITY.md), [API coverage](API-COVERAGE.md) and [example fixture](../examples/plugins/compat-fixture). Only local explicit installation is available; no marketplace or unattended installer.
 
 ## Layout
 

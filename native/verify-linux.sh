@@ -21,7 +21,7 @@ fi
 
 "$mynpl/tools/fetch_wgpu_native.sh"
 
-for package in vault-store knowledge-graph properties base-query document article-renderer draw2d canvas; do
+for package in vault-store knowledge-graph properties base-query dataview document article-renderer draw2d canvas; do
   npl --manifest "pkgs/$package/package.meta" --locked test
 done
 npl --manifest native/package.meta --locked test
@@ -29,11 +29,19 @@ test -s "$mynpl/lib/npl/native/libnpl_ui.so"
 # The multi-package tool is compiled from source, as in mynpl's Fieldbook CI.
 npl --manifest native/package.meta --locked build engine-native --no-precompile -o "$output/engine-native"
 vault="$root/native/tests/fixtures/vault"
-for theme in light dark compact map quick canvas canvas-dark base base-dark; do
+for theme in light dark compact map quick canvas canvas-dark base base-dark live live-dark; do
   "$output/engine-native" --headless "$theme" "$vault" "$output/vault-$theme.ppm"
   expected=3345616
   if [[ "$theme" == compact ]]; then expected=1836015; fi
   test "$(wc -c < "$output/vault-$theme.ppm")" -eq "$expected"
+done
+for theme in light dark; do
+  "$output/engine-native" --headless "$theme" "$root/native/tests/fixtures/dataview" "$output/vault-dataview-$theme.ppm"
+  test "$(wc -c < "$output/vault-dataview-$theme.ppm")" -eq 3345616
+done
+for theme in edit edit-dark; do
+  "$output/engine-native" --headless "$theme" "$root/native/tests/fixtures/dataview" "$output/vault-$theme.ppm"
+  test "$(wc -c < "$output/vault-$theme.ppm")" -eq 3345616
 done
 if "$output/engine-native" --headless light "$vault" "$vault/unsafe-output.ppm"; then
   echo 'Headless capture unexpectedly accepted an output inside the Vault.' >&2

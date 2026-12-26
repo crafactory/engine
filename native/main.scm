@@ -33,11 +33,11 @@
   (cond ((or (null? args) (and (= (length args) 1) (not (string-prefix? "--" (car args)))))
          (set-theme! (engine-palette #f))
          (ui-run "Crafactory Engine" width height
-                 (engine-view (and (pair? args) (vault-open (car args))) #f)))
+                 (engine-view (and (pair? args) (vault-open (car args))) #f 'interactive)))
         ((and (= (length args) 4) (string=? (car args) "--headless")
-              (member (cadr args) '("light" "dark" "compact" "map" "quick" "canvas" "canvas-dark" "base" "base-dark")))
+              (member (cadr args) '("light" "dark" "compact" "map" "quick" "canvas" "canvas-dark" "base" "base-dark" "edit" "edit-dark" "live" "live-dark")))
          (let* ((mode (cadr args))
-                (dark? (and (member mode '("dark" "map" "canvas-dark" "base-dark")) #t))
+                (dark? (and (member mode '("dark" "map" "canvas-dark" "base-dark" "edit-dark" "live-dark")) #t))
                 (book (vault-open (caddr args)))
                 (output (capture-path book (car (cdddr args)))))
            (when (string=? mode "compact") (set! width 850) (set! height 720))
@@ -46,5 +46,7 @@
            (write-ppm output (ui-run-headless-frame width height
                                (engine-view book dark? (cond ((string=? mode "canvas-dark") 'canvas)
                                                              ((string=? mode "base-dark") 'base)
+                                                             ((string=? mode "edit-dark") 'edit)
+                                                             ((string=? mode "live-dark") 'live)
                                                              (else (string->symbol mode))))))))
-        (else (error "Usage: engine-native [VAULT] | --headless light|dark|compact|map|quick|canvas|canvas-dark|base|base-dark VAULT NEW-OUTPUT.ppm"))))
+        (else (error "Usage: engine-native [VAULT] | --headless MODE VAULT NEW-OUTPUT.ppm"))))
