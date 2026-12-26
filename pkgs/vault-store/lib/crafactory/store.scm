@@ -5,6 +5,18 @@
   (files store-files)
   (groups store-groups))
 
+;; Create-only, restricted to a visible leaf at the Vault root. The OS
+;; reserves names atomically, including names occupied by dangling symlinks.
+(define (store-create-empty! snapshot leaf)
+  (unless (visible-component? leaf) (error "Expected a visible Vault-root file name" leaf))
+  (let ((root (store-root snapshot)))
+    (unless (string=? root (fs-realpath root)) (error "Vault root changed" root))
+    (guard (condition
+            ((and (posix-error? condition) (eq? (posix-error-name condition) 'EEXIST)) #f))
+      (close-port (open-file (path-join root leaf) binary-output
+                             (+ open/nofollow open/create open/exclusive) #o600))
+      #t)))
+
 (define (visible-component? name)
   (and (> (string-length name) 0)
        (not (char=? (string-ref name 0) #\.))

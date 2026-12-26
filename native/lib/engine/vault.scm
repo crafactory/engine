@@ -13,7 +13,7 @@
   (hash-table-set! table key (if (lookup table key) 'ambiguous path)))
 
 (define note-byte-limit (* 4 1024 1024))
-(define note-edit-limit (* 256 1024))
+(define note-edit-limit (* 512 1024))
 
 (define (vault-root vault) (store-root (vault-store vault)))
 (define (vault-canvases vault) (store-paths (vault-store vault) 'canvas))
@@ -71,6 +71,13 @@
 
 (define (vault-save-note! vault relative original replacement)
   (store-replace! (vault-store vault) relative 'note original replacement note-edit-limit))
+
+(define (vault-capture! vault title unique?)
+  (let next ((i 1))
+    (let ((relative (string-append title (if (= i 1) "" (string-append " " (number->string i))) ".md")))
+      (cond ((store-create-empty! (vault-store vault) relative) relative)
+            (unique? (if (< i 1000) (next (+ i 1)) (error "Too many untitled notes in this Vault")))
+            (else relative)))))
 
 (define (vault-read-note/limit vault relative limit)
   (unless (vault-note? vault relative) (error "Not an indexed note" relative))

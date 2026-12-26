@@ -1,12 +1,12 @@
 # Crafactory Engine NPL 开发手册
 
 后续开发以 Linux 上的 NPL/mynpl 工作台为准。它打开现有 Markdown Vault，
-支持已有笔记的显式源文保存，不加载 Electron 或 Obsidian 插件。Electron、Node.js/Web
+支持原位 Live/Source 输入、自动保存和基础捕获，不加载 Electron 或 Obsidian 插件。Electron、Node.js/Web
 和 Capacitor Android 保持冻结，不作为新功能的实现目标。
 
 [功能目标与知识工作流](../docs/PRODUCT-FEATURES.md)是唯一产品清单；用
 [功能验收用例](../docs/PRODUCT-ACCEPTANCE.md)核对行为、失败路径与通过证据。
-现有弹窗编辑是过渡实现；默认原位 Live Preview 及自动保存尚未交付。
+当前 Live 可编辑并呈现基础语法，复杂 Markdown 与 Dataview 仍要进入 Reading。
 
 ## 构建与验证
 
@@ -65,7 +65,7 @@ mynpl 使用[多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl
 | [article](lib/engine/article.sld) / [board](lib/engine/board.scm) | 注入 Engine 主题和控件；以 mynpl painter 执行画布绘制，文件节点只打开 Vault 内索引的文件。 |
 | [base-index](lib/engine/base-index.scm) / [base-view](lib/engine/base-view.scm) | 首次打开 Base 或含有效 Dataview 查询的笔记后才扫描 Vault。两处共用一个按需刷新、含覆盖信息的类型化属性快照；筛选和排序不读磁盘。 |
 | [dataview](lib/engine/dataview.scm) | 识别原始 Markdown AST 的 Dataview 围栏，将查询结果放回原位置；在原生界面处理错误、覆盖提示、分页与跳转。 |
-| [editor](lib/engine/editor.scm) | 复用 mynpl 多行输入缓冲，提供可滚动的 Markdown 源文编辑器、保存入口和脏草稿确认。桌面控制器持有原始字节，保存后重建视图与派生索引。 |
+| [editor](lib/engine/editor.scm) | Live/Source 共用 mynpl 多行缓冲，按源字符区间投影可见行；主题、命中、选择和 IME 通过 mynpl 绘制/事件。桌面控制器用防抖计时安排保存，写盘后重建派生索引。 |
 | [navigation](lib/engine/navigation.scm) | 快速打开的排名，以及局部关系图对同一目标和双向关系的归并。 |
 | [exploration](lib/engine/exploration.scm) | 快速打开弹窗、键盘选择，以及可点击的局部图节点。 |
 | [desktop](lib/engine/desktop.scm) / [widgets](lib/engine/widgets.scm) | Vault、标签页和历史的状态协同；mynpl 信号、主题、弹窗和各面板。 |
@@ -75,7 +75,7 @@ mynpl 使用[多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl
 
 | 子包 | 提供 | 暂不承诺 |
 | --- | --- | --- |
-| [vault-store](../pkgs/vault-store) | 类型分类、有序目录快照、有界读取。显式保存用 `store-replace!` 比较原始字节、同目录暂存并重命名替换已索引文件。 | 不建新的笔记、不追踪变更，不承诺文件系统 CAS 或断电持久性；路径复核不是针对其他进程并发换路径的隔离。 |
+| [vault-store](../pkgs/vault-store) | 类型分类、有序目录快照、有界读取。保存用 `store-replace!` 比较原始字节并同目录暂存后替换；`store-create-empty!` 只独占创建 Vault 根目录中的空文件。 | 不追踪文件变更、不承诺文件系统 CAS 或断电持久性；路径复核不是针对其他进程并发换路径的隔离。 |
 | [knowledge-graph](../pkgs/knowledge-graph) | 用 Vault 相对路径作为节点 ID；正反向邻接、扫描覆盖、确定性的有界最短跳数查询。 | 不持久化。已扫描但无出链的笔记与未扫描的节点可区分；索引不全时，有路径不保证全局最短，没路径不等于不存在。 |
 | [properties](../pkgs/properties) | 统一识别 frontmatter 边界，读取平面属性和标量列表。返回类型化字段与是否省略字段；重复键不猜测。 | 不是通用 YAML 解析器，不解析嵌套映射、锚点、自定义标签或块字符串，不回写。 |
 | [base-query](../pkgs/base-query) | 输入 `(make-base-row path fields)`；输出稳定顺序。支持路径和属性包含检索、属性存在性、同类型比较与有类型的排序。 | 不接触 Vault、UI 或脚本执行，不读写 Obsidian 的 `.base` 定义。 |

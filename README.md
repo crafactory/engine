@@ -8,7 +8,7 @@ Crafactory Engine 是本地优先的 Markdown 知识工作台。当前开发以 
 - [功能验收用例](docs/PRODUCT-ACCEPTANCE.md)：与功能编号对应的验收场景、测试层、中文输入和性能门槛。
 - [原生运行指南](native/README.md)与[开发手册](native/DEVELOPMENT.md)：启动、构建、依赖、包边界和 Linux 验证。
 
-运行 `bash native/verify-linux.sh` 可执行锁定 NPL 测试、构建 Linux 二进制并生成原生画面。先用样例 Vault 或数据副本。当前支持打开现有 Vault、搜索与关系浏览、Canvas 预览、Base 和 Dataview 的只读子集，以及已有 Markdown 的显式源文编辑和冲突保护。默认原位 Live Preview、自动保存和表格写回仍是目标，不能把开发版当作 Obsidian 的完整替代。
+运行 `bash native/verify-linux.sh` 可执行锁定 NPL 测试、构建 Linux 二进制并生成原生画面。先用样例 Vault 或数据副本。原生版默认打开可直接输入的 Live 视图，提供 New、Inbox、Today、带冲突保护的自动保存，以及独立的 Source 和 Reading。当前 Live 仅呈现部分 Markdown 语法，复杂内容在 Reading 查看；Markdown 表格、Base 和 Canvas 仍未支持原位写回，不能把开发版当作 Obsidian 的完整替代。
 
 ## 冻结版本和历史资料
 

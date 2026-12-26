@@ -1,8 +1,9 @@
 # Crafactory Engine native knowledge workspace
 
-The NPL/mynpl workspace opens an existing Vault. Existing Markdown notes can be
-edited through the Edit Markdown source dialog and saved explicitly. This is
-not inline Live Preview or autosave; see the [product targets](../docs/PRODUCT-FEATURES.md)
+The NPL/mynpl workspace opens an existing Vault and starts in **Live**. Click
+the note body to edit directly; **Source** edits the same buffer and **Reading**
+is the full read-only renderer. The Live surface is an initial Markdown
+subset, not full Live Preview parity. See the [product targets](../docs/PRODUCT-FEATURES.md)
 and [acceptance cases](../docs/PRODUCT-ACCEPTANCE.md).
 The legacy Electron and Android trees remain in the repository but are frozen.
 
@@ -25,7 +26,7 @@ bash native/verify-linux.sh
 The script fetches the exact merged mynpl revision in `native/mynpl.rev`, builds
 the UI library through the NPL package driver, runs locked tests for nine subpackages and the workspace,
 builds `engine-native` and captures wide light, wide dark, compact light,
-local map, quick-open, and light/dark frames for Canvas, Base, Dataview and the source editor
+local map, quick-open, and light/dark frames for Canvas, Base, Dataview, Live and Source
 with tracked fixture Vaults. It prints a unique
 `native/build/verify.*` directory containing the binary and the frames. To start
 the desktop app, run the printed binary with an optional Vault directory:
@@ -50,6 +51,10 @@ without a persistent address field. There is no OS folder chooser yet.
   suggests recent notes before typing and ranks exact titles, title prefixes,
   title matches and then path matches. In the input, use the arrows and Enter
   or click a result. It never needs a content scan.
+- **Capture:** **New** reserves the next unused `Untitled*.md` in the Vault
+  root. **Inbox** and **Today** open `Inbox.md` and the local calendar day's
+  `YYYY-MM-DD.md`, creating an empty file only if absent. Click the body to
+  type. There is no custom filename, directory, template or calendar yet.
 - **Context:** The right pane shows headings, linked mentions and outgoing
   Wiki targets from the Vault itself. Click a heading to read that section
   with its descendants, or **Back to full note** to restore the complete note.
@@ -71,15 +76,21 @@ without a persistent address field. There is no OS folder chooser yet.
   for typed sorting, and open a note from its row. **Refresh** rereads
   properties for the current Vault file snapshot; reopen the Vault to
   discover files added since it was opened.
-- **Dataview:** A Markdown fence with info string `dataview` renders live
-  read-only query results in the note. Click a result to open the original
-  note. **Refresh** rereads the same property snapshot used by Base.
-  Choose **Edit Markdown** on the note to change the fence in Engine.
-- **Edit Markdown:** Open a note and choose **Edit Markdown** to edit the full
-  source, including frontmatter and query fences. The editor supports
-  multiline input, clipboard, IME and undo/redo within the draft. Use
-  **Save note** or Ctrl+S to commit. Cancel/Esc asks before discarding
-  dirty text. Saving refreshes the preview, links and property results.
+- **Dataview:** In **Reading**, a `dataview` fence renders read-only query results
+  that navigate to the original notes. **Refresh** rereads the property snapshot
+  used by Base. In Live or Source, edit the fence as Markdown.
+- **Live editing:** Click the body to write immediately. The active line and
+  selection show source; inactive lines can show ATX headings, list markers,
+  tasks, simple bold/code/Wiki spans. Click an inactive task's gutter checkbox
+  to toggle it. Source exposes all the Markdown without clearing the edit
+  buffer or undo history. Complex syntax, tables, embeds and Dataview results
+  use the Reading renderer; editing inside those widgets is not supported.
+- **Saving:** The editor flushes after 600 ms of idle time, on navigation or
+  normal window close; **Save** or Ctrl+S flushes confirmed text immediately.
+  IME candidates are not saved. A failed save keeps the draft and blocks
+  navigation that would discard it. Copy the draft or confirm **Reload disk…**
+  to discard it and reopen the external file. Successful writes refresh the
+  Reading view, backlinks, and loaded Base/Dataview properties.
 - **Focus and compact windows:** **Focus** hides both side panes; the left rail
   can restore navigation directly. At narrow sizes, **Context** opens the
   right pane on demand and replaces the Explorer when there is not room for
@@ -93,14 +104,16 @@ without a persistent address field. There is no OS folder chooser yet.
   screenshot tool refuses to write inside the opened Vault or over an existing
   file. This is a local desktop workspace, not an isolation boundary against a
   process concurrently replacing paths.
-- **Save scope:** The source editor supports existing UTF-8 Markdown notes up to
-  256 KiB. It compares current bytes with the original and refuses to replace
+- **Save scope:** The editor supports UTF-8 Markdown notes up to
+  512 KiB. It compares current bytes with the original and refuses to replace
   a changed file, retaining the draft to copy or discard. Save stages a
   temporary sibling and uses rename; it preserves ordinary permissions and
   refuses symlinks, hard-linked files and files without owner-write permission.
-  It does not implement filesystem compare-and-swap, power-loss durability,
-  or draft recovery after quitting. Base and Dataview results are navigation,
-  not editable grids. No create, rename, delete, Canvas edit or automatic save.
+  If a normal window close cannot save, the application attempts a private
+  recovery file in `/tmp` and reports its path on stderr; this is not a
+  recovery browser, protection from forced termination, filesystem
+  compare-and-swap or a power-loss guarantee. Base and Dataview are still
+  read-only. General rename, move, deletion and Canvas editing are not implemented.
 - **Search:** Typing filters note names and paths. **Search contents** explicitly
   scans bounded note text in addition to paths (up to 512 files or 16 MiB per
   scan) and labels partial results. The list is paged; opening a note reads only
