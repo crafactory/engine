@@ -1,9 +1,9 @@
 (import (scheme base) (scheme file) (scheme process-context) (scheme write) (npl test)
         (only (npl fs) make-directory* delete-directory* path-join read-file-string write-file-string
-              read-file-bytevector write-file-bytevector)
+              read-file-bytevector write-file-bytevector fs-delete-file)
         (npl ui) (npl ui automation)
         (only (npl ui native) KEY-ENTER KEY-DOWN KEY-UP KEY-ESCAPE KEY-HOME KEY-END KEY-BACKSPACE MOD-CTRL MOD-SHIFT)
-        (only (npl ui scene) node-prop-ref)
+        (only (npl ui scene) node-prop-ref scene-dispatch-wheel!)
         (only (npl thread) thread-sleep!)
         (engine vault) (engine desktop) (engine editor) (crafactory canvas))
 
@@ -246,7 +246,19 @@
                           (string-append (substring s 0 second) "?" (substring s second (string-length s))))
             (ui-auto-key! ui 90 MOD-CTRL)
             (save)
-            (assert-bytes "reflow adds no undo transaction" s))))
+            (assert-bytes "reflow adds no undo transaction" s)
+            (signal-set! window-size-signal (vector 730 620))
+            (ui-auto-layout! ui)
+            (ui-auto-key! ui KEY-HOME MOD-CTRL)
+            (let* ((rect (ui-auto-bounds field))
+                   (rows (editor-visual-rows s logical (- (list-ref rect 2) 56) measure))
+                   (next (vector-ref (vector-ref rows 1) 0)))
+              (scene-dispatch-wheel! (ui-auto-root ui) (+ (car rect) 44) (+ (cadr rect) 15) 0.0 -27.0 0)
+              (point 43 14)
+              (ui-auto-char! ui #\@)
+              (save)
+              (assert-bytes "a wheel offset of one visual row changes the hit to that row's source start"
+                            (string-append (substring s 0 next) "@" (substring s next (string-length s))))))))
       (lambda () (delete-directory* work)))))
 
 (test-group "Capture and normal close use the actual native editing path"
@@ -300,11 +312,12 @@
                    (if (file-exists? "native/package.meta") "native/build" "build")))
          (work (path-join root "desktop-large-edit"))
          (path (path-join work "Long.md"))
-         (tail (make-string (- (* 500 1024) 6) #\a))
+         (tail (make-string (- (* 500 1024) 8) #\a))
          (initial (editor-bytes #u8(239 187 191) (string-append "# x\r\n" tail))))
     (dynamic-wind
       (lambda () (make-directory* work))
       (lambda ()
+        (test-equal "fixture is exactly 500 KiB including BOM" (* 500 1024) (bytevector-length initial))
         (write-file-bytevector path initial)
         (let* ((ui (ui-auto-mount ((engine-view (vault-open work) #f 'live
                                         (list 'clock (lambda () 0) (lambda (_delay _proc) #f)))) 850 820))
@@ -319,6 +332,67 @@
           (test-equal "CRLF, BOM, unchanged tail, and committed CJK survive a real save"
                       (editor-bytes initial (string-append "# x\r\n汉\r\n" tail))
                       (read-file-bytevector path))))
+      (lambda () (delete-directory* work)))))
+
+(test-group "External observations and explicit restart recovery"
+  (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
+                   (if (file-exists? "native/package.meta") "native/build" "build")))
+         (work (path-join root "external-and-recovery"))
+         (notes (path-join work "vault"))
+         (other (path-join work "other"))
+         (state (path-join work "private-state"))
+         (a (path-join notes "A.md"))
+         (c (path-join notes "C.md"))
+         (recovered (path-join notes "Recovered.md"))
+         (watch #f)
+         (bom #u8(239 187 191))
+         (external (editor-bytes bom "Changed on disk\r\n"))
+         (conflict (editor-bytes bom "Concurrent change\r\n"))
+         (confirmed (editor-bytes bom "My confirmed draft\r\n")))
+    (define (mount directory watching?)
+      (ui-auto-mount
+        ((apply engine-view (vault-open directory) #f
+                (append (list 'live (list 'recovery-directory state)
+                              (list 'clock (lambda () 0) (lambda (_delay _proc) #f)))
+                        (if watching? (list (list 'watch (lambda (_delay proc) (set! watch proc)))) '()))))
+        1000 820))
+    (define (tick ui) (watch) (ui-auto-layout! ui))
+    (dynamic-wind
+      (lambda () (make-directory* notes) (make-directory* other))
+      (lambda ()
+        (write-file-bytevector a (editor-bytes bom "Original\r\n"))
+        (let ((ui (mount notes #t)))
+          (write-file-bytevector a external)
+          (write-file-string c "Created externally\n")
+          (tick ui)
+          (test-assert "a clean note reloads and a new path appears"
+            (and (has ui "Open note refreshed from disk.") (find-id ui "C.md")))
+          (fs-delete-file c)
+          (tick ui)
+          (test-assert "deleted paths disappear from Explorer" (not (find-id ui "C.md")))
+          (click ui 'inline-editor)
+          (ui-auto-key! ui 65 MOD-CTRL)
+          (ui-auto-ime-commit! ui "My confirmed draft\r\n")
+          (ui-auto-ime-preedit! ui "unconfirmed" 11)
+          (write-file-bytevector a conflict)
+          (tick ui)
+          (test-assert "an external change during composition is reported without saving candidates"
+                       (contains ui "during composition"))
+          (ui-auto-ime-end! ui)
+          (tick ui)
+          (test-assert "dirty input is retained and linked to a visible backup"
+                       (and (has ui "NOT SAVED") (find-id ui 'open-recoveries)))
+          (test-equal "no external bytes are overwritten" conflict (read-file-bytevector a)))
+        (let ((unrelated (mount other #f)))
+          (test-assert "draft discovery is scoped by Vault" (not (find-id unrelated 'open-recoveries))))
+        (let ((restarted (mount notes #f)))
+          (test-assert "a fresh workspace offers the prior draft" (find-id restarted 'open-recoveries))
+          (click restarted 'open-recoveries)
+          (click restarted '(restore "A.md"))
+          (test-equal "explicit restoration saves exact confirmed bytes under a new name"
+                      confirmed (read-file-bytevector recovered))
+          (test-equal "restoring a copy preserves the externally edited original"
+                      conflict (read-file-bytevector a))))
       (lambda () (delete-directory* work)))))
 
 (test-group "Embedded Dataview reads the shared property snapshot"

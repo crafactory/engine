@@ -22,6 +22,15 @@
                                      (else #f))))))
       (test-equal "visible regular note paths are sorted" '("Z.md" "nested/A.md") (store-paths s 'note))
       (test-equal "other types remain separate" '("Board.canvas") (store-paths s 'canvas))
+      (test-equal "metadata observations follow catalog order" '("Z.md" "nested/A.md")
+                  (map car (store-observations s 'note)))
+      (let ((copy (string->utf8 "恢复\r\n")))
+        (test-assert "fully written recovery copy is published to a new name"
+                     (store-create-contents! s "Recovered.md" copy))
+        (test-assert "restore never replaces a prior file"
+                     (not (store-create-contents! s "Recovered.md" #u8(97))))
+        (test-equal "winning copy remains intact" "恢复\r\n"
+                    (read-file-string (path-join root "Recovered.md"))))
       (test-assert "membership checks kind" (not (store-member? s "Board.canvas" 'note)))
       (test-assert "absent path cannot match a missing kind" (not (store-member? s "none" #f)))
       (test-assert "relative aliases are never silently reinterpreted"

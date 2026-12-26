@@ -1,5 +1,6 @@
 (define-library (engine editor)
-  (export editor-surface editor-rows editor-visual-rows editor-row-index editor-inline-runs editor-bytes editor-text)
+  (export editor-surface editor-rows editor-visual-rows editor-row-index editor-inline-runs
+          editor-bytes editor-text editor-remap)
   (import (scheme base) (scheme cxr) (scheme char) (npl ui) (engine widgets)
           (only (npl bitwise) fxand)
           (only (npl binary) utf8->string/strict)

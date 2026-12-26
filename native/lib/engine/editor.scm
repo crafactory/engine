@@ -105,6 +105,21 @@
 (define (editor-text bytes)
   (utf8->string/strict (if (editor-bom? bytes) (bytevector-copy bytes 3) bytes)))
 
+;; Map source positions through a disk replacement using the unchanged
+;; prefix and suffix. Positions inside changed text collapse to its start.
+(define (editor-remap old new)
+  (let* ((a (string-length old)) (b (string-length new)) (shorter (min a b))
+         (prefix (let loop ((i 0))
+                   (if (and (< i shorter) (char=? (string-ref old i) (string-ref new i)))
+                       (loop (+ i 1)) i)))
+         (suffix (let loop ((i 0))
+                   (if (and (< i (- shorter prefix))
+                            (char=? (string-ref old (- a i 1)) (string-ref new (- b i 1))))
+                       (loop (+ i 1)) i))))
+    (lambda (i) (cond ((< i prefix) i)
+                      ((>= i (- a suffix)) (+ i (- b a)))
+                      (else prefix)))))
+
 ;; Each visible run keeps its source interval. Be conservative: nested or
 ;; escaped constructs stay literal instead of inventing an edit mapping.
 (define (editor-inline-runs s start end)
