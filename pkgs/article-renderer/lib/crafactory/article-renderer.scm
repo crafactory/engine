@@ -1,6 +1,8 @@
 ;; Presentation hooks are owned by the application; block traversal and
 ;; retained layout are reusable across Engine and other mynpl hosts.
-(define (make-markdown-renderer tone txt caps line compact pill)
+(define (make-markdown-renderer tone txt caps line compact pill . block-hooks)
+  (define (custom-block node width)
+    (and (pair? block-hooks) ((car block-hooks) node width)))
   (define (rich-inline? n)
     (or (memq (markdown-kind n) '(wikilink image embed code strong emph strikethrough))
         (and (not (memq (markdown-kind n) '(image embed)))
@@ -76,6 +78,7 @@
         (flow-text 14 400 'text (markdown-prose b) width 'sans #f)))
 
   (define (block b open known? width)
+    (or (custom-block b width)
     (case (markdown-kind b)
       ((heading)
        `(box (direction column padding (8 0 0 0))
@@ -145,7 +148,7 @@
        `(box (direction column gap 4)
           ,(caps (markdown-attr b 'label "FOOTNOTES"))
           ,@(map (lambda (n) (block n open known? width)) (markdown-children b))))
-      (else (paragraph b open known? width))))
+      (else (paragraph b open known? width)))))
 
   (lambda (blocks open known? width)
     (map (lambda (n) (block n open known? width)) blocks)))

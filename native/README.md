@@ -1,8 +1,11 @@
 # Crafactory Engine native knowledge workspace
 
-This is the first NPL/mynpl migration slice, alongside the Electron application.
-It opens an existing Vault as a read-only directory. The regular Engine startup,
-storage format, release workflows, and plugin host are unchanged.
+The NPL/mynpl workspace opens an existing Vault and starts in **Live**. Click
+the note body to edit directly; **Source** edits the same buffer and **Reading**
+is the full read-only renderer. The Live surface is an initial Markdown
+subset, not full Live Preview parity. See the [product targets](../docs/PRODUCT-FEATURES.md)
+and [acceptance cases](../docs/PRODUCT-ACCEPTANCE.md).
+The legacy Electron and Android trees remain in the repository but are frozen.
 
 ## Linux development
 
@@ -21,10 +24,10 @@ bash native/verify-linux.sh
 ```
 
 The script fetches the exact merged mynpl revision in `native/mynpl.rev`, builds
-the UI library through the NPL package driver, runs locked tests for eight subpackages and the workspace,
+the UI library through the NPL package driver, runs locked tests for nine subpackages and the workspace,
 builds `engine-native` and captures wide light, wide dark, compact light,
-local map, quick-open, and light/dark frames for both Canvas and Base with the
-tracked Northstar fixture Vault. It prints a unique
+local map, quick-open, and light/dark frames for Canvas, Base, Dataview, Live and Source
+with tracked fixture Vaults. It prints a unique
 `native/build/verify.*` directory containing the binary and the frames. To start
 the desktop app, run the printed binary with an optional Vault directory:
 
@@ -48,6 +51,10 @@ without a persistent address field. There is no OS folder chooser yet.
   suggests recent notes before typing and ranks exact titles, title prefixes,
   title matches and then path matches. In the input, use the arrows and Enter
   or click a result. It never needs a content scan.
+- **Capture:** **New** reserves the next unused `Untitled*.md` in the Vault
+  root. **Inbox** and **Today** open `Inbox.md` and the local calendar day's
+  `YYYY-MM-DD.md`, creating an empty file only if absent. Click the body to
+  type. There is no custom filename, directory, template or calendar yet.
 - **Context:** The right pane shows headings, linked mentions and outgoing
   Wiki targets from the Vault itself. Click a heading to read that section
   with its descendants, or **Back to full note** to restore the complete note.
@@ -69,6 +76,21 @@ without a persistent address field. There is no OS folder chooser yet.
   for typed sorting, and open a note from its row. **Refresh** rereads
   properties for the current Vault file snapshot; reopen the Vault to
   discover files added since it was opened.
+- **Dataview:** In **Reading**, a `dataview` fence renders read-only query results
+  that navigate to the original notes. **Refresh** rereads the property snapshot
+  used by Base. In Live or Source, edit the fence as Markdown.
+- **Live editing:** Click the body to write immediately. The active line and
+  selection show source; inactive lines can show ATX headings, list markers,
+  tasks, simple bold/code/Wiki spans. Click an inactive task's gutter checkbox
+  to toggle it. Source exposes all the Markdown without clearing the edit
+  buffer or undo history. Complex syntax, tables, embeds and Dataview results
+  use the Reading renderer; editing inside those widgets is not supported.
+- **Saving:** The editor flushes after 600 ms of idle time, on navigation or
+  normal window close; **Save** or Ctrl+S flushes confirmed text immediately.
+  IME candidates are not saved. A failed save keeps the draft and blocks
+  navigation that would discard it. Copy the draft or confirm **Reload disk…**
+  to discard it and reopen the external file. Successful writes refresh the
+  Reading view, backlinks, and loaded Base/Dataview properties.
 - **Focus and compact windows:** **Focus** hides both side panes; the left rail
   can restore navigation directly. At narrow sizes, **Context** opens the
   right pane on demand and replaces the Explorer when there is not room for
@@ -76,12 +98,22 @@ without a persistent address field. There is no OS folder chooser yet.
 
 ## Behavior and boundaries
 
-- **Read only:** Indexes regular `.md` and `.markdown` notes and `.canvas` boards,
+- **Local Vault:** Indexes regular `.md` and `.markdown` notes and `.canvas` boards,
   including nested and Unicode paths. Hidden entries, unsupported files and symlinks are skipped.
   Opening a Vault does not initialize directories or write metadata. The
   screenshot tool refuses to write inside the opened Vault or over an existing
-  file. This is a local desktop reader, not an isolation boundary against a
+  file. This is a local desktop workspace, not an isolation boundary against a
   process concurrently replacing paths.
+- **Save scope:** The editor supports UTF-8 Markdown notes up to
+  512 KiB. It compares current bytes with the original and refuses to replace
+  a changed file, retaining the draft to copy or discard. Save stages a
+  temporary sibling and uses rename; it preserves ordinary permissions and
+  refuses symlinks, hard-linked files and files without owner-write permission.
+  If a normal window close cannot save, the application attempts a private
+  recovery file in `/tmp` and reports its path on stderr; this is not a
+  recovery browser, protection from forced termination, filesystem
+  compare-and-swap or a power-loss guarantee. Base and Dataview are still
+  read-only. General rename, move, deletion and Canvas editing are not implemented.
 - **Search:** Typing filters note names and paths. **Search contents** explicitly
   scans bounded note text in addition to paths (up to 512 files or 16 MiB per
   scan) and labels partial results. The list is paged; opening a note reads only
@@ -111,6 +143,40 @@ without a persistent address field. There is no OS folder chooser yet.
   duplicate fields are omitted and partial coverage is shown. Base here
   does not open or save Obsidian `.base` definitions or run Dataview scripts.
 
+## Dataview syntax
+
+Put each clause on its own line. For example:
+
+````markdown
+```dataview
+TABLE priority, status, due
+FROM "Projects"
+WHERE status = "review"
+WHERE priority > 0
+SORT priority ASC
+LIMIT 20
+```
+````
+
+- Start with `LIST` (note paths only) or `TABLE` followed by one to four comma-separated property names.
+  Use unquoted names starting with an ASCII letter or underscore, followed by letters, digits, underscores, dots or hyphens.
+- Optional clauses must appear in this order: `FROM "Vault-relative folder"`,
+  up to eight `WHERE property = | < | > literal` lines (combined with AND),
+  `SORT property [ASC|DESC]`, then `LIMIT 1..100`. A folder includes its descendants.
+- Literals are double-quoted JSON strings, decimal numbers, booleans, null,
+  or bare dates such as `2027-01-08`. Text uses Base's case-insensitive
+  comparison. Types are not coerced; null equality does not match absent
+  properties. Default sorting is by `file.path ASC`; a property sort keeps
+  missing and null values last, with the path as a stable tiebreaker.
+- The default and maximum result limit is 100; the card reports matches
+  before LIMIT and displays up to five results per page. Only the first
+  12 Dataview blocks per note are evaluated, with up to 4,096 characters
+  per query. Counts reflect the indexed snapshot, not unread notes.
+- This is a DQL subset, not full Obsidian Dataview compatibility. Functions,
+  inline queries, expressions, tags as sources, and DataviewJS execution
+  are not supported. An unsupported clause shows a diagnostic rather than
+  silently running a different query.
+
 See the [development handbook](DEVELOPMENT.md) for subpackage boundaries and
-the Base, Dataview and editing sequence. No plugin runtime, write path or
-native installer is included here.
+the Base, Dataview and editing sequence. No plugin runtime or native installer
+is included here.

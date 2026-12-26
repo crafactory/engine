@@ -5,6 +5,18 @@
   (files store-files)
   (groups store-groups))
 
+;; Create-only, restricted to a visible leaf at the Vault root. The OS
+;; reserves names atomically, including names occupied by dangling symlinks.
+(define (store-create-empty! snapshot leaf)
+  (unless (visible-component? leaf) (error "Expected a visible Vault-root file name" leaf))
+  (let ((root (store-root snapshot)))
+    (unless (string=? root (fs-realpath root)) (error "Vault root changed" root))
+    (guard (condition
+            ((and (posix-error? condition) (eq? (posix-error-name condition) 'EEXIST)) #f))
+      (close-port (open-file (path-join root leaf) binary-output
+                             (+ open/nofollow open/create open/exclusive) #o600))
+      #t)))
+
 (define (visible-component? name)
   (and (> (string-length name) 0)
        (not (char=? (string-ref name 0) #\.))
@@ -88,3 +100,47 @@
                         ((> (bytevector-length chunk) left) (values #f limit))
                         (else (write-bytevector chunk out) (loop (- left (bytevector-length chunk))))))))
             (lambda () (close-port port)))))))
+
+;; Compare the original bytes, stage a sibling via mkstemp, then publish by
+;; rename. Recheck both bytes and identity immediately before publication.
+;; This is an atomic replacement, not filesystem compare-and-swap or a sandbox
+;; against concurrent path changes. It does not claim power-loss durability.
+(define (store-replace! snapshot relative kind original replacement limit)
+  (define (check-original)
+    (let-values (((bytes used) (store-read/limit snapshot relative limit)))
+      (unless (equal? bytes original)
+        (error "File changed on disk; your draft was not saved." relative))))
+  (unless (store-member? snapshot relative kind) (error "Not an indexed document" relative))
+  (unless (and (exact-integer? limit) (>= limit 0)
+               (<= (bytevector-length original) limit) (<= (bytevector-length replacement) limit))
+    (error "Document exceeds edit limit" relative))
+  (let-values (((path size) (checked-file snapshot relative)))
+    (check-original)
+    (if (equal? original replacement) 'unchanged
+        (let* ((info (file-info path #f))
+               (mode (file-info:mode info))
+               (uid (file-info:uid info))
+               (gid (file-info:gid info)))
+          (unless (and (= uid (user-effective-uid)) (= 1 (file-info:nlinks info))
+                       (= 0 (fxand mode #o7000)) (not (zero? (fxand mode #o200))))
+            (error "Refusing to replace a read-only, shared, or specially permissioned file." relative))
+          (let ((temp (create-temp-file (path-join (path-dirname path) ".engine-save-"))))
+            (dynamic-wind
+              (lambda () #f)
+              (lambda ()
+                (call-with-port (open-file temp binary-output open/nofollow)
+                  (lambda (port) (write-bytevector replacement port) (flush-output-port port)))
+                (unless (= gid (file-info:gid (file-info temp #f)))
+                  (set-file-owner temp owner/unchanged gid))
+                (fs-chmod temp (fxand mode #o777))
+                (check-original)
+                (let ((current (file-info path #f)))
+                  (unless (and (= (file-info:device current) (file-info:device info))
+                               (= (file-info:inode current) (file-info:inode info))
+                               (= (file-info:nlinks current) 1) (= (file-info:mode current) mode)
+                               (= (file-info:uid current) uid) (= (file-info:gid current) gid))
+                    (error "File changed on disk; your draft was not saved." relative)))
+                (fs-rename temp path)
+                (set! temp #f)
+                'saved)
+              (lambda () (when temp (fs-delete-file temp)))))))))

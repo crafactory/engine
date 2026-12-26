@@ -6,7 +6,7 @@
 
 Last status: Android development pilot with bounded native acceptance, not a production release.
 [PR #76 artifacts](https://github.com/crafactory/engine/pull/76) and
-[VERIFICATION.md](VERIFICATION.md) are historical evidence. The minimal-shell increment merged in
+the [archived verification record](https://github.com/crafactory/engine/blob/f7dc63ca0f18e6415ac116e117bed4241204bc7d/docs/VERIFICATION.md) are historical evidence. The minimal-shell increment merged in
 [PR #78](https://github.com/crafactory/engine/pull/78), with 11 native workflow groups
 passing at `4c68a7b` in its [exact-head run](https://github.com/crafactory/engine/actions/runs/42385402604).
 This is bounded evidence for that revision, not acceptance of subsequent changes or
@@ -52,7 +52,7 @@ Android mounts a separate header and six-button bottom navigation instead of the
 desktop ribbon, draggable tabs, breadcrumbs and status strip. The tab count opens
 real tab management; Tools exposes modes, settings, commands, context, bookmarks,
 optional note properties and retained plugin contribution hosts. Header/navigation
-buttons and the tab/Tools sheet use the [shared shadcn foundation](UI.md).
+buttons and the tab/Tools sheet use the [shared shadcn foundation](https://github.com/crafactory/engine/blob/f7dc63ca0f18e6415ac116e117bed4241204bc7d/docs/UI.md).
 
 Native layouts use `mobileLayout`; existing desktop `layout` is preserved. Startup
 and named workspace loads suppress mobile splits and transient drawers. New native
