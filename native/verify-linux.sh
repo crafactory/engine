@@ -43,6 +43,12 @@ for theme in edit edit-dark; do
   "$output/engine-native" --headless "$theme" "$root/native/tests/fixtures/dataview" "$output/vault-$theme.ppm"
   test "$(wc -c < "$output/vault-$theme.ppm")" -eq 3345616
 done
+for theme in live live-dark live-compact; do
+  "$output/engine-native" --headless "$theme" "$root/native/tests/fixtures/editor" "$output/vault-wrap-$theme.ppm"
+  expected=3345616
+  if [[ "$theme" == live-compact ]]; then expected=1836015; fi
+  test "$(wc -c < "$output/vault-wrap-$theme.ppm")" -eq "$expected"
+done
 if "$output/engine-native" --headless light "$vault" "$vault/unsafe-output.ppm"; then
   echo 'Headless capture unexpectedly accepted an output inside the Vault.' >&2
   exit 1

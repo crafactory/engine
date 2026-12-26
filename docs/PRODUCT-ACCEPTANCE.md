@@ -19,6 +19,13 @@
 
 当前的[原生工作区测试](../native/tests/desktop-test.scm)覆盖 A-CAP-01、A-VLT-04、A-EDT-01/03/05 的部分步骤：空 Vault 捕获、Today 重开、自动保存、外部改写不覆盖、纯 NPL 的正文任务勾选、模式切换后的撤销及 IME 提交。500 KiB 用例验证可打开并逐字节保存，不是延迟基准；合成 IME 事件不替代系统输入法测试，正常退出的应急副本也不替代重启恢复验收。
 
+| 原生新增证据 | 范围和限制 |
+| --- | --- |
+| DAT-01 / A-QLT-01 | [复杂 front matter 夹具](../native/tests/fixtures/editor/Wrapping.md)覆盖注释、重复键、嵌套映射、块标量及文本／数字／布尔／日期／列表。原生用例额外转换为 BOM + CRLF，检查原始 YAML 展开、切入 Source、编辑正文、保存和撤销后的精确字节。Live 属性控件只读。 |
+| A-EDT-01/02 | 同一夹具覆盖英文单词边界、中文无空格长段、超长 URL、点击续行、Shift+Down 跨视觉行选区、收窄后保持源光标、切模式后的撤销。Native Vault 上传 `vault-wrap-live.ppm`、`vault-wrap-live-dark.ppm` 和 `vault-wrap-live-compact.ppm`。 |
+| A-CAP-01 | 空 Vault 内点击 Today、New、Inbox 后不再额外点击正文；直接发送普通字符或合成 IME 提交，核对落盘、Today 重开和 New 不重名。全局快捷键及读屏焦点仍未验。 |
+| A-EDT-03 / A-QLT-02 | 合成 IME 验证候选不落盘和一次提交能撤销；真实系统 IME 未验。500 KiB 只记录字节正确性；未运行延迟 p95 基准。 |
+
 ## 捕获、Vault 与工作台
 
 | 用例 | 夹具／层 | 给定 | 当 | 则 |
