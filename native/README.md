@@ -96,12 +96,17 @@ without a persistent address field. There is no OS folder chooser yet.
   Enter or **+ Add**, click a chip to rename it, or use its **×** to remove it.
   Tags support nested names such as `project/next`. Adding and removing tags
   works in both inline and block YAML lists without editing YAML syntax.
-- **Markdown tables:** In Live, click **Tables**, select a table and row, then
-  edit existing cells as single-line Markdown. **Apply changes** stages the
-  edits in the note; the normal save and undo path still applies. Literal
-  pipes are escaped. Up to 16 top-level rectangular tables with outer pipes
-  are offered (up to 8 columns and 200 rows including the header per table).
-  Other layouts and changes to row, column, or alignment structure use Source.
+- **Markdown tables:** Supported tables are grids in the Live editor itself.
+  Click a cell and type; Enter and Shift+Enter move to the next or previous
+  cell, and arrow keys also navigate. Ctrl+A selects the current cell.
+  Single-line edits use the same save and undo history as the surrounding
+  text. Literal pipes are escaped and alignment and untouched source are
+  preserved. Long cells are clipped at their edges, with the active cell
+  following the caret. This covers up to 16 top-level rectangular tables
+  with outer pipes, up to 8 columns and 200 rows (including the header) per
+  table, and up to 4096 characters per cell including padding. Use Source
+  for other layouts, structure changes, or multi-cell paste. The pinned
+  toolkit still reserves Tab for moving between workspace controls.
 - **Saving:** The editor flushes after 600 ms of idle time, on navigation or
   normal window close; **Save** or Ctrl+S flushes confirmed text immediately.
   IME candidates are not saved. A failed save keeps the draft and blocks

@@ -90,7 +90,7 @@
     (node-prop-set! node 'clip #t)
     node))
 
-(define (workspace-dialog shown title id body close . wide)
+(define (workspace-dialog shown title id body close)
   (define (w) (vector-ref (signal-get window-size-signal) 0))
   (define (h) (vector-ref (signal-get window-size-signal) 1))
   ;; ui-show adds a flow fragment. Anchor that host at the workspace origin
@@ -105,7 +105,7 @@
                                         (begin (close) 'stop) #f)))
              (box (width ,w height ,h align center justify center bg #x10161399
                    on-click ,(lambda (_) 'stop))
-               (box (engine-id ,id width ,(lambda () (max 1 (min (if (null? wide) 440 (car wide)) (- (w) 28))))
+               (box (engine-id ,id width ,(lambda () (max 1 (min 440 (- (w) 28))))
                      max-height ,(lambda () (max 1 (- (h) 26))) clip #t
                      direction column padding 16 gap 10 radius 9 bg ,(tone 'surface)
                      border-width 1 border-color ,(tone 'border)

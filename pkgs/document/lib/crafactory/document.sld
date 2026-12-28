@@ -1,7 +1,7 @@
 (define-library (crafactory document)
   (export document-parse document-wiki-targets note-markdown-body
           markdown-headings document-title article-section markdown-attr markdown-prose
-          document-editable-tables document-table-edit-plan)
+          document-live-tables document-table-cell-literal)
   (import (scheme base) (mynpl markdown) (only (crafactory properties) split-frontmatter)
-          (only (npl string) string-join) (only (npl list) drop))
+          (only (npl string) string-join string-index) (only (npl list) drop))
   (include "document.scm" "table-edit.scm"))
