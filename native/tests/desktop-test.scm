@@ -911,7 +911,18 @@
           (test-equal "reload adopts new bytes as the Canvas edit baseline" (string-append after "\r\n") (read-file-string path))
           (write-file-string path external)
           (click ui 'canvas-undo)
-          (test-equal "Canvas undo protects an external writer too" external (read-file-string path))))
+          (test-equal "Canvas undo protects an external writer too" external (read-file-string path)))
+        (let* ((ui (screen (vault-open work) 600))
+               (rect (ui-auto-bounds (find-id ui 'canvas-surface))))
+          (native-point! ui (+ (car rect) (/ (caddr rect) 2)) (+ (cadr rect) (/ (cadddr rect) 2)))
+          (ui-auto-key! ui KEY-ENTER)
+          (test-assert "Canvas Save and Cancel are fully visible at 600px"
+                       (and (visible-in-window? ui 'canvas-save 600 820)
+                            (visible-in-window? ui 'canvas-cancel 600 820)))
+          (ui-auto-type! ui "not saved")
+          (ui-auto-key! ui KEY-ESCAPE)
+          (test-assert "Escape closes the in-card field" (not (find-id ui 'canvas-text)))
+          (test-equal "Escape does not write the draft" external (read-file-string path))))
       (lambda () (delete-directory* work)))))
 
 (test-group "Base table navigation, filters and sort"

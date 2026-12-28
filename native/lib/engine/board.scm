@@ -145,11 +145,13 @@
            ,(ui-show edit-state inline-card)))
        (box (direction row align center gap 8 height 28)
          (box (flex 1 min-width 0 clip #t)
-           ,(txt 11 500 'text-muted
-              (lambda () (let ((node (signal-get selected)))
-                (if node (string-append (symbol->string (canvas-node-kind node)) " · "
-                                         (single-line (canvas-node-label node)))
-                         (if (null? (canvas-nodes board)) "This Canvas is empty." "Select a node to inspect it."))))))
+           ,(ui-show (lambda () (not (edit-state)))
+              (lambda ()
+                (txt 11 500 'text-muted
+                  (lambda () (let ((node (signal-get selected)))
+                    (if node (string-append (symbol->string (canvas-node-kind node)) " · "
+                                             (single-line (canvas-node-label node)))
+                             (if (null? (canvas-nodes board)) "This Canvas is empty." "Select a node to inspect it."))))))))
          ,(ui-show (lambda () (let ((node (signal-get selected)))
                                (and node (eq? 'text (canvas-node-kind node)))))
             edit-trigger)

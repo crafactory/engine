@@ -779,6 +779,7 @@
              ,(compact 'change-vault (lambda () (short (vault-name) 23)) 'normal 30 'auto never change-folder
                        (ui-icon 4 13 (tone 'text-muted))))))
       (define (tab-row)
+        (define (compact-chrome?) (< (vector-ref (signal-get window-size-signal) 0) 720))
         `(box (height 39 flex-shrink 0 direction row align end clip #t padding (0 5)
                gap 2 bg ,(tone 'surface-alt))
            ,(row-fragment
@@ -787,7 +788,9 @@
                        (let ((path (signal-peek s)))
                          `(box (direction row align center radius 4
                                 bg ,(lambda () (if (equal? path (active)) (theme-token 'selection) 0)))
-                            ,(compact (list 'tab path) (short (document-label path) 13) 'normal 30 'auto
+                            ,(compact (list 'tab path)
+                                      (lambda () (short (document-label path) (if (compact-chrome?) 8 13)))
+                                      'normal 30 'auto
                                       never (lambda () (navigate path)) (ui-icon 13 12 (tone 'text-muted)))
                             ,(compact (list 'close path) #f 'icon 24 22 never
                                       (lambda () (close-tab! path)) (ui-icon 8 11 (tone 'text-muted))))))))
@@ -797,7 +800,7 @@
                                  (lambda () (signal-set! recovery-open? #t)))))
            ,(ui-show (lambda () (signal-get book))
               (lambda ()
-                (compact 'quick-open "Open note" 'quiet 28 'auto never
+                (compact 'quick-open (lambda () (if (compact-chrome?) "Open" "Open note")) 'quiet 28 'auto never
                          (lambda () (signal-set! quick-modal? #t))
                          (ui-icon 9 13 (tone 'text-muted)))))
            ,(ui-show (lambda () (not (base-open?)))
