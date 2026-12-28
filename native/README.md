@@ -87,8 +87,14 @@ without a persistent address field. There is no OS folder chooser yet.
   columns, filter across all fields or a selected column, click headings
   for typed sorting, and open a note from its row. Select an existing
   text, number, boolean, date or list value to type inside its cell. Use
-  **Save**, Enter (Ctrl+Enter for text), or Esc to cancel. Saving writes to
-  the original Markdown note. The type stays the same;
+  **Save** or Enter (Ctrl+Enter for text) to save and finish, or Esc to
+  cancel the current draft. With the grid focused, Enter starts editing the
+  first writable cell on the page. Tab and Shift+Tab save the current cell
+  then continue in row order, skipping missing and read-only values. At
+  either end, they save and finish without wrapping. An invalid value,
+  active IME composition, or disk conflict keeps the draft in the same cell.
+  Each save writes to the original Markdown note; this is not a multi-cell
+  transaction. The type stays the same;
   block-list length cannot change. **Undo edit** reverts the latest Base
   write when the file still matches what was saved. **Refresh** reindexes
   known notes; externally added files are discovered by the Vault watcher.

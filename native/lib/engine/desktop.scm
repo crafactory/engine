@@ -278,7 +278,10 @@
                  (original (vector-ref target 2)) (s (vector-ref target 3))
                  (plan (property-edit-plan s key input)))
             (cond ((not plan) "Invalid value. Keep the existing type and block-list length.")
-                  ((eq? plan 'unchanged) #f)
+                  ((eq? plan 'unchanged)
+                   (if (equal? original (vault-read-edit (signal-peek book) path))
+                       #f
+                       "File changed on disk; your draft was not saved."))
                   (else
                    (let* ((a (vector-ref plan 0)) (b (vector-ref plan 1))
                           (inserted (vector-ref plan 2))
@@ -1342,6 +1345,9 @@
            ,(txt 11 500 'text-muted
                  (lambda ()
                    (cond ((not (string=? "" (signal-get draft-warning))) (signal-get draft-warning))
+                         ((and (base-open?) (signal-get base-panel)
+                               (not (string=? "" (signal-get base-edit-message))))
+                          (signal-get base-edit-message))
                          ((not (string=? "" (signal-get watch-message))) (signal-get watch-message))
                          ((not (string=? "" (signal-get rail-hint))) (signal-get rail-hint))
                          (else (signal-get message)))))

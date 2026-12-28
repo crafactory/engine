@@ -975,7 +975,7 @@
         (write-file-string overview "# Overview\n\n```dataview\nTABLE priority\nFROM #field AND #field OR #unused\n```\n")
         (write-file-bytevector note before)
         (write-file-string outside "---\ntags: [fields]\n---\n#field inline is not indexed\n")
-        (let ((ui (screen (vault-open work) 850)))
+        (let ((ui (screen (vault-open work) 600)))
           (define (edit)
             (click ui '(base-value "Project.md" "priority"))
             (ui-auto-key! ui 65 MOD-CTRL))
@@ -985,7 +985,10 @@
           (click ui 'base-query)
           (ui-auto-type! ui "Project.md")
           (edit)
-          (test-assert "Base inline value editor fits a compact window" (visible-in-window? ui 'base-value 850 820))
+          (test-assert "Base inline editor and Save/Cancel fit a 600px window"
+                       (and (visible-in-window? ui 'base-value 600 820)
+                            (visible-in-window? ui 'base-save 600 820)
+                            (visible-in-window? ui 'base-cancel 600 820)))
           (ui-auto-type! ui "no")
           (ui-auto-key! ui KEY-ENTER)
           (test-assert "invalid typed input stays in the editor" (has ui "Invalid value. Keep the existing type and block-list length."))
@@ -993,8 +996,8 @@
           (click ui 'base-value)
           (ui-auto-key! ui 65 MOD-CTRL)
           (ui-auto-ime-preedit! ui "17" 2)
-          (click ui 'base-save)
-          (test-assert "Base asks users to finish composition before saving"
+          (ui-auto-tab! ui)
+          (test-assert "Base Tab keeps the cell and asks users to finish composition"
                        (has ui "Finish composing text before saving."))
           (test-equal "pending IME is never saved by Base" before (read-file-bytevector note))
           (click ui 'base-value)
