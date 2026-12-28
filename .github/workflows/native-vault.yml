@@ -37,6 +37,9 @@ jobs:
       - name: Test, build and capture the Linux Vault workspace
         env:
           NPL_TOOLCHAIN: ${{ steps.sdk.outputs.toolchain-path }}
+          # Keep the locked AOT build serial: its parallel workers have
+          # segfaulted on clean GitHub runners before linking the application.
+          NPL_JOBS: '1'
           ENGINE_NATIVE_X11_E2E: '1'
         run: bash native/verify-linux.sh
       - uses: actions/upload-artifact@v4
@@ -45,5 +48,6 @@ jobs:
           path: |
             native/build/verify.*/vault-*.ppm
             native/build/verify.*/x11/
+            native/build/verify.*/assets/
           if-no-files-found: error
         if: always()

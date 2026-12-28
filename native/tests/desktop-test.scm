@@ -709,6 +709,43 @@
     (test-assert "compact view keeps the result clickable in the window"
                  (visible-in-window? ui '(dataview 0 "Projects/Archive.md") 850 820))))
 
+(test-group "Saved Base definitions are distinct from the writable property sheet"
+  (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
+                   (if (file-exists? "native/package.meta") "native/build" "build")))
+         (work (path-join root "desktop-saved-base"))
+         (a (path-join work "A.md")) (b (path-join work "B.md"))
+         (definition (path-join work "Priorities.base"))
+         (before "views:\r\n- type: table\r\n  name: First\r\n  limit: 1\r\n- type: table\r\n  name: Priorities\r\n  order:\r\n  - file.name\r\n  - note.priority")
+         (unsupported "filters: 'priority == 2'\r\nviews:\r\n- type: table\r\n  name: Unfiltered"))
+    (dynamic-wind
+      (lambda () (make-directory* work))
+      (lambda ()
+        (write-file-string a "# First")
+        (write-file-string b "---\npriority: 2 # keep\n---\n# Second")
+        (write-file-string definition before)
+        (let ((ui (screen (vault-open work) 600)))
+          (click ui 'show-base)
+          (click ui 'open-saved-bases)
+          (click ui '(saved-base-file "Priorities.base"))
+          (test-assert "read-only view identifies definition" (has ui "Read-only definition · indexed Markdown notes"))
+          (test-assert "first view applies its row limit" (not (find-id ui '(saved-base-note "B.md"))))
+          (click ui 'next-saved-view)
+          (test-assert "second view projects its declared property" (has ui "priority"))
+          (test-assert "second view exposes the clickable source at 600px"
+                       (visible-in-window? ui '(saved-base-note "B.md") 600 820))
+          (click ui '(saved-base-note "B.md"))
+          (test-assert "selecting a result opens its original note" (has ui "Second"))
+          (test-equal "switching views does not change definition bytes"
+                      (string->utf8 before) (read-file-bytevector definition))
+          (click ui 'show-base)
+          (write-file-string definition unsupported)
+          (click ui 'reload-base-definition)
+          (test-assert "unsupported filters produce an in-line diagnostic" (find-id ui 'saved-base-problem))
+          (test-assert "unsupported filters never show an unfiltered table" (not (find-id ui 'saved-base-results)))
+          (test-equal "reload did not normalize unsupported bytes"
+                      (string->utf8 unsupported) (read-file-bytevector definition))))
+      (lambda () (delete-directory* work)))))
+
 (test-group "Launch, Vault picker and folder tree"
   (let ((ui (screen #f 1360)))
     (test-assert "no always-visible location field" (not (find-id ui 'folder)))
@@ -975,7 +1012,7 @@
         (write-file-string overview "# Overview\n\n```dataview\nTABLE priority\nFROM #field AND #field OR #unused\n```\n")
         (write-file-bytevector note before)
         (write-file-string outside "---\ntags: [fields]\n---\n#field inline is not indexed\n")
-        (let ((ui (screen (vault-open work) 850)))
+        (let ((ui (screen (vault-open work) 600)))
           (define (edit)
             (click ui '(base-value "Project.md" "priority"))
             (ui-auto-key! ui 65 MOD-CTRL))
@@ -985,7 +1022,10 @@
           (click ui 'base-query)
           (ui-auto-type! ui "Project.md")
           (edit)
-          (test-assert "Base inline value editor fits a compact window" (visible-in-window? ui 'base-value 850 820))
+          (test-assert "Base inline editor and Save/Cancel fit a 600px window"
+                       (and (visible-in-window? ui 'base-value 600 820)
+                            (visible-in-window? ui 'base-save 600 820)
+                            (visible-in-window? ui 'base-cancel 600 820)))
           (ui-auto-type! ui "no")
           (ui-auto-key! ui KEY-ENTER)
           (test-assert "invalid typed input stays in the editor" (has ui "Invalid value. Keep the existing type and block-list length."))
@@ -993,8 +1033,8 @@
           (click ui 'base-value)
           (ui-auto-key! ui 65 MOD-CTRL)
           (ui-auto-ime-preedit! ui "17" 2)
-          (click ui 'base-save)
-          (test-assert "Base asks users to finish composition before saving"
+          (ui-auto-tab! ui)
+          (test-assert "Base Tab keeps the cell and asks users to finish composition"
                        (has ui "Finish composing text before saving."))
           (test-equal "pending IME is never saved by Base" before (read-file-bytevector note))
           (click ui 'base-value)

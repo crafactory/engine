@@ -253,4 +253,206 @@ retry equals "$work/query.after" "$vault/Selected/Match.md"
 equals "$work/query.other" "$vault/Excluded/Other.md"
 pass
 
+scenario='Base keyboard: reject, correct, advance, reverse, undo, cancel and reopen'
+vault="$work/workspace-vault"
+archive="$vault/Projects/Archive.md"
+backfill="$vault/Projects/Backfill.md"
+cp -- "$archive" "$work/nav-archive.raw"
+# Include BOM, CRLF, a YAML comment and no trailing newline in the byte checks.
+{ printf '\357\273\277'; sed -z 's/\n$//; s/priority: 1/priority: 1 # keep/; s/\n/\r\n/g' "$work/nav-archive.raw"; } > "$work/nav-archive.before"
+cp -- "$work/nav-archive.before" "$archive"
+cp -- "$backfill" "$work/nav-backfill.before"
+sed 's/^priority: 1 /priority: 9 /' "$work/nav-archive.before" > "$work/nav-archive.number"
+sed 's/^due: 2027-01-08/due: 2027-02-08/' "$work/nav-archive.number" > "$work/nav-archive.date"
+sed 's/^status: ready$/status: "queued"/' "$work/nav-backfill.before" > "$work/nav-backfill.after"
+launch
+click 23 149
+click 759 446
+type x9
+key Tab
+equals "$work/nav-archive.before" "$archive"
+snapshot base-keyboard-invalid-light
+# The rejected input and caret are still in priority. Remove only the x.
+key Home Delete Tab
+retry equals "$work/nav-archive.number" "$archive"
+type 2027-02-08
+key Tab
+retry equals "$work/nav-archive.date" "$archive"
+# Skip Archive's missing tags and land on the next row's status.
+type queued
+key shift+Tab
+retry equals "$work/nav-backfill.after" "$backfill"
+snapshot base-keyboard-light
+type 2027-03-08
+key Escape
+equals "$work/nav-archive.date" "$archive"
+click 1246 253
+retry equals "$work/nav-backfill.before" "$backfill"
+launch
+click 23 149
+click 759 446
+key Tab
+type 2027-03-08
+key Tab Escape
+sed 's/^due: 2027-02-08/due: 2027-03-08/' "$work/nav-archive.date" > "$work/nav-archive.reopened"
+retry equals "$work/nav-archive.reopened" "$archive"
+click 1246 253
+equals "$work/nav-archive.date" "$archive"
+equals "$work/nav-backfill.before" "$backfill"
+pass
+
+scenario='Base keyboard: external conflict retains draft, in place at 600x720'
+click 23 732
+click 759 446
+type 7
+snapshot base-keyboard-dark
+xdotool windowsize --sync "$window" 600 720 sleep 0.45
+cp -- "$work/nav-archive.date" "$work/nav-archive.external"
+printf '\r\nExternal writer' >> "$work/nav-archive.external"
+cp -- "$work/nav-archive.external" "$archive"
+key Tab
+equals "$work/nav-archive.external" "$archive"
+snapshot base-keyboard-conflict-dark-600x720
+# Restore the original baseline and retry without retyping the draft.
+cp -- "$work/nav-archive.date" "$archive"
+key Tab
+sed 's/^priority: 9 /priority: 7 /' "$work/nav-archive.date" > "$work/nav-archive.retry"
+retry equals "$work/nav-archive.retry" "$archive"
+key Escape
+equals "$work/nav-backfill.before" "$backfill"
+pass
+
+scenario='Base keyboard: page boundary, in both directions'
+mkdir "$work/page-vault" "$work/page-expected"
+vault="$work/page-vault"
+for n in {01..17}; do
+  printf '%s\n' '---' 'priority: 1 # keep' '---' "Unchanged body $n" > "$vault/Note $n.md"
+  cp -- "$vault/Note $n.md" "$work/page-expected/"
+done
+sed -i 's/^priority: 1 /priority: 41 /' "$work/page-expected/Note 17.md"
+sed -i 's/^priority: 1 /priority: 42 /' "$work/page-expected/Note 16.md"
+launch
+click 23 149
+click 991 378
+for _ in {1..16}; do key Tab; done
+type 41
+key shift+Tab
+retry equals "$work/page-expected/Note 17.md" "$vault/Note 17.md"
+snapshot base-keyboard-previous-page
+type 42
+key Tab Tab
+retry equals "$work/page-expected/Note 16.md" "$vault/Note 16.md"
+diff -qr -- "$work/page-expected" "$vault"
+pass
+
+scenario='Base keyboard entry preserves the open note Source undo history'
+vault="$work/editor-vault"
+note="$vault/00 Edit.md"
+cp -- "$work/editor.before" "$note"
+cp -- "$note" "$work/nav-source.body"
+printf '!' >> "$work/nav-source.body"
+sed 's/^status: active/status: "review"/' "$work/nav-source.body" > "$work/nav-source.saved"
+launch
+click 940 102
+click 451 238
+key ctrl+End
+type '!'
+key ctrl+s
+retry equals "$work/nav-source.body" "$note"
+click 23 149
+# From Refresh, tab through the five filter toggles to the grid.
+click 1317 253
+key Tab Tab Tab Tab Tab Tab Return
+type review
+key Tab Escape
+retry equals "$work/nav-source.saved" "$note"
+click 100 24
+click 940 102
+click 451 238
+key ctrl+z ctrl+s
+retry equals "$work/nav-source.body" "$note"
+key ctrl+z ctrl+s
+retry equals "$work/editor.before" "$note"
+pass
+
+scenario='Engine icon returns from Base to the editable Vault'
+mkdir "$work/brand-vault"
+vault="$work/brand-vault"
+note="$vault/00 Brand.md"
+printf 'Original brand fixture' > "$note"
+printf 'Original brand fixture!' > "$work/brand.saved"
+launch
+click 23 149
+click 22 22
+snapshot engine-brand-light
+click 441 220
+key ctrl+End
+type '!'
+key ctrl+s
+retry equals "$work/brand.saved" "$note"
+click 23 732
+snapshot engine-brand-dark
+pass
+
+scenario='Saved Base definition: named views, exact source jump and reopen'
+mkdir "$work/defined-base"
+vault="$work/defined-base"
+printf 'First source' > "$vault/A.md"
+printf '\357\273\277Second source' > "$vault/B.md"
+printf '\357\273\277Second source!' > "$work/definition-expected.saved"
+cp -- "$vault/A.md" "$work/definition-expected.a"
+cp -- "$vault/B.md" "$work/definition-expected.b"
+printf '\357\273\277views:\r\n- type: table\r\n  name: First\r\n  limit: 1\r\n- type: table\r\n  name: All notes\r\n  order:\r\n  - file.name\r\n  - note.status' > "$vault/Projects.base"
+cp -- "$vault/Projects.base" "$work/definition-expected.base"
+open_definition() {
+  click 23 149
+  click 109 92
+  click 112 209
+}
+launch
+open_definition
+snapshot saved-base-first-view
+# The second named view shows B.md, which is not offered by the first view's limit.
+click 202 161
+snapshot saved-base-all-notes
+click 84 292
+click 449 220
+key ctrl+End
+type '!'
+key ctrl+s
+retry equals "$work/definition-expected.saved" "$vault/B.md"
+equals "$work/definition-expected.a" "$vault/A.md"
+equals "$work/definition-expected.base" "$vault/Projects.base"
+key ctrl+z ctrl+s
+retry equals "$work/definition-expected.b" "$vault/B.md"
+launch
+open_definition
+click 85 261
+click 449 220
+key ctrl+End
+type '!'
+key ctrl+s
+printf 'First source!' > "$work/definition-expected.reopened"
+retry equals "$work/definition-expected.reopened" "$vault/A.md"
+equals "$work/definition-expected.b" "$vault/B.md"
+equals "$work/definition-expected.base" "$vault/Projects.base"
+# An external unsupported filter must not silently expose a navigable results table.
+click 23 149
+xdotool windowsize --sync "$window" 600 720 sleep 0.45
+click 23 632
+snapshot saved-base-dark-600x720
+printf 'filters: "priority == 2"\r\nviews:\r\n- type: table\r\n  name: Changed externally' > "$work/definition-expected.external"
+cp -- "$work/definition-expected.external" "$vault/Projects.base"
+click 283 99
+snapshot saved-base-unsupported-dark-600x720
+click 85 261
+click 449 220
+key ctrl+End
+type 'x'
+key ctrl+s
+equals "$work/definition-expected.reopened" "$vault/A.md"
+equals "$work/definition-expected.b" "$vault/B.md"
+equals "$work/definition-expected.external" "$vault/Projects.base"
+pass
+
 printf 'Native X11 E2E completed with a real built process and isolated fixtures.\n'

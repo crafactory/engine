@@ -1,12 +1,12 @@
 # Crafactory Engine NPL 开发手册
 
 后续开发以 Linux 上的 NPL/mynpl 工作台为准。它打开现有 Markdown Vault，
-支持原位 Live/Source 输入、自动保存和基础捕获，不加载 Electron 或 Obsidian 插件。Electron、Node.js/Web
-和 Capacitor Android 保持冻结，不作为新功能的实现目标。
+支持原位 Live/Source 输入、自动保存和基础捕获，不加载 Vault 插件。
+当前树不包含旧平台的运行时、构建或测试。
 
 [功能目标与知识工作流](../docs/PRODUCT-FEATURES.md)是唯一产品清单；用
 [功能验收用例](../docs/PRODUCT-ACCEPTANCE.md)核对行为、失败路径与通过证据。
-当前 Live 可编辑、按正文宽度软换行并呈现基础语法及只读属性，复杂 Markdown 与 Dataview 仍要进入 Reading。属性区可展开未投影的 YAML，Source 使用相同缓冲并保留原始源文。
+当前 Live 可编辑、按正文宽度软换行并呈现基础语法和可编辑属性子集，复杂 Markdown 与 Dataview 仍要进入 Reading。属性区可展开未投影的 YAML，Source 使用相同缓冲并保留原始源文。
 
 ## 构建与验证
 
@@ -14,7 +14,6 @@
 | --- | --- | --- |
 | [Native Vault](../.github/workflows/native-vault.yml) | `native/`、`pkgs/` 或工作流变更的 PR 和 `main` 推送；也支持手动触发 | 准备锁定的 mynpl，分别以 `npl --locked test` 验证九个子包与工作台，再用 `npl --locked build` 构建原生二进制，上传验证脚本生成的原生截图。新提交会取消同一 ref 上未完成的旧验证。 |
 | 本地开发 | `bash native/verify-linux.sh` | 运行与 CI 相同的测试、构建和截图；输出目录为 `native/build/verify.*`。 |
-| Electron、Web、Android | 不再由 CI 运行 | 移除了 Node/Playwright 验证、三平台 Electron 打包、Android APK/模拟器测试，以及手动 Linux 预发布和插件语料工作流。原始脚本、源码和历史产物仍可追溯。 |
 
 CI 构建的是 Linux 开发二进制，不打包或发布安装器，也不代表 Windows、macOS
 或 Android 的原生支持。冻结前的工作流可在

@@ -1,6 +1,6 @@
 # Crafactory Engine 功能目标与知识工作流
 
-这是 Linux 原生版（NPL/mynpl）的产品功能清单，不是与 Obsidian 已实现等价的声明。Electron 冻结版提供行为基线，Obsidian 是 Vault 格式和核心交互的直接对标，Roam Research 与 Notion 提供补充模式。每个功能编号在[功能验收用例](PRODUCT-ACCEPTANCE.md)中都有可执行的判定条件。
+这是 Linux 原生版（NPL/mynpl）的产品功能清单，不是与 Obsidian 已实现等价的声明。旧平台历史提供行为基线，Obsidian 是 Vault 格式和核心交互的直接对标，Roam Research 与 Notion 提供补充模式。每个功能编号在[功能验收用例](PRODUCT-ACCEPTANCE.md)中都有可执行的判定条件。
 
 ## 产品定义：先写起来，整理可以晚一些
 
@@ -8,7 +8,7 @@
 
 ### 默认编辑方式
 
-原生版曾用 **Edit Markdown** 弹窗打通显式保存和冲突保护，现已改为默认原位输入和自动保存，格式化仍是子集。Electron 的对标行为是直接在 Live 编辑视图输入，离开活动片段后重新呈现格式，同一编辑文档在 Source、Live、Reading 之间保持撤销历史，表格和任务可原位修改。证据见 [Live Preview](../e2e/live-preview.spec.ts)、[组合输入](../e2e/live-table-composition.spec.ts) 和 [桌面磁盘用例](../e2e-desktop/vault.spec.ts)。
+原生版已改为默认原位输入和自动保存，格式化仍是子集。要保留的历史行为是直接在 Live 输入，离开活动片段后重新呈现格式，同一文档在 Source、Live、Reading 之间保持撤销历史，表格和任务可原位修改。实际原生证据见[功能验收记录](PRODUCT-ACCEPTANCE.md)。
 
 原生目标拆成三个独立契约：
 
@@ -40,17 +40,19 @@
 
 对标不仅看 UI：Obsidian 的恢复是设备上的快照而不是同步；全局／局部图能按关系范围浏览；Dataview 的 DQL 是单独的社区查询方言，不能用 Obsidian Bases 语法或 Notion 数据库替代（[File recovery](https://help.obsidian.md/Plugins/File+recovery)、[Graph view](https://help.obsidian.md/Plugins/Graph+view)、[Bases syntax](https://help.obsidian.md/bases/syntax)、[Dataview 查询结构](https://blacksmithgu.github.io/obsidian-dataview/queries/structure/)）。Notion 的模板既预填正文也预填属性，适合吸收到「从模板新建」的交互，但不引入重复执行脚本或团队后台（[Notion 数据库模板](https://www.notion.com/help/database-templates)）。
 
-### 冻结 Electron 实际旅程与边界
+### 旧平台核对与迁移边界
 
-参考快照为 [Electron 冻结基线 `f7dc63c`](https://github.com/crafactory/engine/tree/f7dc63ca0f18e6415ac116e117bed4241204bc7d)。以下是源码、测试与归档证据指向的行为，不是这次重新跑 Electron、Android 或发布包的认证；浏览器夹具也不等同真实落盘。
+历史证据统一指向清理前的 Git 快照。审计对照旧平台代码、可执行测试、功能台账及 Android 验收记录，不把这些结果计入 Linux NPL 验收。
 
-| 使用情境 | Electron 已有的可迁移行为／限制 | 仓库证据 |
+| 历史行为 | 收录位置与取舍 | 可追溯证据 |
 | --- | --- | --- |
-| 选择 Vault、继续昨天 | 文件夹、本地 Markdown、上次 Vault、树、标签页、分屏、布局、快捷搜索、书签；分屏证据只覆盖有限布局。 | [工作台测试](../e2e/workspace.spec.ts)、[工作区布局测试](../tests/workspace-layout.test.ts)、[书签测试](../tests/bookmarks.test.ts) |
-| 写作和素材 | CodeMirror 源文、Live 编辑、阅读、撤销、段落源文揭示、搜索替换、格式化、附件、脚注／公式／图表、可编辑表格／任务，原位属性输入。并非所有语法和大文档均达到参考体验。 | [Editor](../src/Editor.tsx)、[Live Preview](../e2e/live-preview.spec.ts)、[稳定性](../e2e/live-stability.spec.ts)、[属性输入](../e2e/properties.spec.ts)、[脚注](../e2e/footnotes.spec.ts) |
-| 收集、连接和查找 | Daily／Unique、模板、斜杠、命令、音频录制；链接／嵌入、标签、目录、反链、未链接提及、搜索运算符、全局／局部图、选区提取／笔记合并。 | [模板](../tests/templates.test.ts)、[Slash](../tests/slash-commands.test.ts)、[录音](../tests/audio-recorder.test.ts)、[知识索引](../tests/knowledge.test.ts)、[提取／合并](../tests/note-composer.test.ts) |
-| 整理属性、构建图板 | `.base` 表／列表／卡片能筛选和编辑属性，存在基础公式及导出；`.canvas` 可创建、编辑、连接和持久化卡片。第三方脚本／iframe 只在历史有限场景验证。 | [Bases](../src/Bases.tsx)、[Canvas](../src/Canvas.tsx)、[Base 视图](../tests/bases-views.test.ts)、[Canvas 模型](../tests/canvas-model.test.ts)、[插件语料](TRUSTED-RENDERER-PLUGIN-TESTS.md) |
-| 持久化和交付 | 自动保存、关窗刷新、外部变更与冲突、版本恢复、管理文件与附件、Markdown／HTML／PDF／ZIP、幻灯片。历史测试不证明断电不丢、完整第三方格式或所有平台一致。 | [真实磁盘与重启](../e2e-desktop/vault.spec.ts)、[工作台导出场景](../e2e/workspace.spec.ts)、[冻结前验证记录](https://github.com/crafactory/engine/blob/f7dc63ca0f18e6415ac116e117bed4241204bc7d/docs/VERIFICATION.md) |
+| Vault 切换、近用、文件树／上下文菜单、书签、双栏、工作区、命令 | VLT-01/02、NAV-01/02/03；补录悬停预览和阅读现场（NAV-04） | [工作台测试](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/e2e/workspace.spec.ts)、[文件菜单键盘用例](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/e2e/file-context-menu.spec.ts)、[预览用例](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/tests/page-preview.test.ts) |
+| 查找替换、格式设置、脚注编辑导航、嵌套 callout、图表与公式、表格／任务、附件和媒体 | EDT-01 至 EDT-08；补录可导航的脚注侧栏（EDT-11）及媒体、编辑偏好，旧版 PDF 是下载而非阅读器 | [历史功能台账](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/docs/FEATURE-CHECKLIST.md)、[脚注合同](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/docs/FOOTNOTES.md) |
+| 模板、斜杠、录音、提取／合并、标签浏览、搜索运算符、全局图 | CAP-02 至 CAP-05、EDT-09、KNO-03/04/06；标签树计数和来源定位纳入验收 | [历史功能台账](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/docs/FEATURE-CHECKLIST.md) |
+| 命名 Base 的表／列表／卡片、公式、导出；Canvas 节点／边；Dataview 的内联字段、任务、分组、反查及聚合 | DAT-03 至 DAT-08、VIS-01 至 VIS-03；迁移声明式输入，内联表达式与任意脚本不是同一交付 | [Base 模型测试](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/tests/bases-views.test.ts)、[Dataview 历史用例](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/e2e-desktop/dataview-acceptance.ts) |
+| 自动写入／关窗恢复、原生导出、CLI、幻灯片、词数、随机笔记、格式转换；Git 文件状态、差异、暂存、提交、历史和远端测试 | VLT-04/05、IO-02 至 IO-05；Git 先做单 Vault 本地流程，远端验证单列、不自动同步 | [旧版实际落盘](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/e2e-desktop/vault.spec.ts)、[Git 用例](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/e2e-desktop/git-acceptance.ts) |
+| Android 私有 Vault、原生分享 ZIP、二进制附件、配置隔离、真实中文组合输入、Back／后台／旋转的草稿保护、紧凑视图 | IO-06 收录旧私有 Vault 的显式 ZIP 迁移；VLT-04、EDT-03、UX-01 收录 Linux 对应的关闭、失焦、视口变化和 IME 契约，不恢复 Android 应用或设备认证 | [Android 历史边界和证据](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/docs/ANDROID.md) |
+| 旧 Worker／受信渲染器插件、平台 API、密钥接口、兼容性台账 | 旧运行时、插件目录及执行 ABI 不迁移；文档、任务、Git、可配置外观等终端用户工作流有各自独立的验收 | [插件支持矩阵（历史）](https://github.com/crafactory/engine/blob/a2e8625f3ec140be98d0b3f2d166913e4bc081aa/docs/PLUGIN-SUPPORT-MATRIX.md) |
 
 ## 功能清单
 
@@ -68,6 +70,7 @@
 | NAV-01 | P0 | 快速打开、命令面板、空状态创建；列表匹配高亮、按键选取，完成后焦点回正文。 | 部分：Quick Open |
 | NAV-02 | P0 | 标签页、前后历史、最近、目录跳转、保持位置；工作台从关闭后恢复。 | 部分：标签、历史、目录 |
 | NAV-03 | P1 | 书签（页、标题、块、搜索、视图）、分组、右侧并排、固定标签、命名工作区、专注模式。 | 部分：专注模式 |
+| NAV-04 | P1 | 鼠标悬停或键盘请求可预览链接目标与引用片段；无需离开正在编辑的笔记，可显式打开目标。 | 待做 |
 | CAP-01 | P0 | 一键 New／Inbox／Today；可按标题创建、立即聚焦，存在就打开；不强制字段。 | 部分：三个入口创建／打开后可直接键入，不覆盖已有文件；自定义标题和全局快捷键待做 |
 | CAP-02 | P1 | Daily/Unique Note、日历、日期导航、可配置格式、时区与模板；已存在不重复扩展。 | 待做 |
 | CAP-03 | P1 | 纯声明式模板与可撤销的斜杠菜单；光标处插入链接、任务、表格、callout、查询和素材。 | 待做 |
@@ -85,9 +88,10 @@
 | EDT-05 | P0 | 正文任务原位勾选；未确认输入不写盘，嵌入的交互不能修改宿主的同位置文本。 | 子集：普通列表任务原位勾选；嵌入任务无写入口 |
 | EDT-06 | P1 | GFM 表格原位编辑：行列增删／重排、对齐、Tab 跨格、类型输入、粘贴 TSV，保留转义及未改字节。 | 部分：Live 正文内直接编辑支持的顶层表格，Enter／Shift+Enter 跨格；选择单元格后可就地增删行列、直接输入新增格，与正文共用撤销。行列重排、修改对齐、Tab 跨格和 TSV 待做 |
 | EDT-07 | P1 | 脚注面板／回跳、callouts 折叠、数学、Mermaid、代码高亮、注释、任务、表格、媒体的一致呈现和安全回退。 | 部分：Markdown/GFM、callouts |
-| EDT-08 | P1 | 嵌入整页、标题、块、媒体、Canvas、Base；出处和失效可见，检测循环和深度，默认不跨文件修改。 | 部分：附件占位、Canvas 单独查看 |
+| EDT-08 | P1 | 嵌入整页、标题、块、图片／音频／视频、Canvas、Base；PDF 等暂不渲染的文件可显式打开或导出。出处和失效可见，检测循环和深度，默认不跨文件修改。 | 部分：附件占位、Canvas 单独查看 |
 | EDT-09 | P1 | 选区提取为笔记、合并、移动段落／块、通过键盘改变层级；预览改动及受影响链接，可撤销。 | 待做 |
 | EDT-10 | P2 | 块级专注、块操作菜单、类型转换、跨页块移动；不要求所有段落有稳定 ID。 | 待做 |
+| EDT-11 | P1 | 当前笔记的脚注侧栏：命名／内联／重复／未引用脚注、引用与定义回跳，显式转 Source 编辑。 | 待做；不是 EDT-07 的行内渲染 |
 
 ### 链接、检索与知识索引
 
@@ -95,7 +99,7 @@
 | --- | --- | --- | --- |
 | KNO-01 | P0 | Wiki／Markdown 链接、相对路径、别名、补全和未建链接；多个目标时让用户选择，从不猜写。 | 部分：Wiki 导航、标题片段 |
 | KNO-02 | P0 | 文件／标题／块定位、引用与回跳；改名／移动预览并批量修复可确定引用，不碰代码中的文本。 | 部分：标题片段 |
-| KNO-03 | P0 | 反链、外链、上下文、未链接提及、标签、目录；点证据片段定位原文，局部结果标注覆盖。 | 部分：目录、Wiki 反链／外链 |
+| KNO-03 | P0 | 反链、外链、上下文、未链接提及、层级标签与计数、目录；点证据片段定位原文，局部结果标注覆盖。 | 部分：目录、Wiki 反链／外链 |
 | KNO-04 | P0 | 全文与名称搜索；支持范围、属性、标签、短语，结果高亮和定位；空、语法错和索引中区别处理。 | 部分：有界文本搜索 |
 | KNO-05 | P1 | 稳定块引用、复制链接而非内容，右侧引用预览和返回来源；编辑源后各引用更新。 | 待做 |
 | KNO-06 | P1 | 全局／局部图、方向、层数、筛选、最短路径、边出处和无结果时覆盖说明。 | 部分：局部图和有界多跳 |
@@ -108,9 +112,9 @@
 | --- | --- | --- | --- |
 | DAT-01 | P0 | 原位属性编辑与类型：文本、数值、布尔、日期／日期时间、列表、标签、链接；缺失、空、零、false 语义不同。 | 部分：Live 属性表可编辑已有文本、数值、布尔、日期和标量列表；`tags` 以独立标签逐项增删、编辑，支持流式及块式列表；其它块列表目前不能改项数。写回共用撤销与冲突保护；新增／删除一般属性、改类型和不支持的 YAML 仍用 Source。 |
 | DAT-02 | P1 | 全库属性检索、类型选择、重命名预览、安全迁移与撤销，未知 YAML 不被重排或重写。 | 待做 |
-| DAT-03 | P1 | Base 命名表／列表／卡片、列、排序、筛选、分组、配置持久化；支持受控 `.base` 转入/回写及嵌入。 | 部分：Vault 属性表、临时列、筛选与类型化排序；`.base` 定义仍未读写 |
-| DAT-04 | P1 | Base 写回单元格、键盘导航、多格提交和可撤销操作；非法值只影响草稿，提交写回 Markdown 唯一来源。 | 部分：在表格单元格内编辑支持类型的现有值；Enter 保存，文本用 Ctrl+Enter，Esc 取消。可撤销最近一次提交，保留未改源字节，冲突时保留草稿且不覆盖。跨格键盘导航、多格事务和公式待做 |
-| DAT-05 | P1 | Dataview 的内嵌 LIST／TABLE／TASK、目录／标签／属性筛选、排序分组和错误定位；有界安全执行。 | 子集：LIST／TABLE 支持文件夹和 front matter 标签用 AND／OR 组合、类型化筛选、排序和限制；来源括号与否定、正文标签、TASK 与分组待做 |
+| DAT-03 | P1 | Base 命名表／列表／卡片、列、排序、筛选、分组、配置持久化；支持受控 `.base` 转入/回写及嵌入。 | 部分：Vault 属性表支持临时列、筛选和类型化排序；独立 Saved Bases 只读打开命名表视图，支持列顺序、行数限制和源笔记跳转。筛选、公式及未知键拒绝并就地提示；未做定义写回、嵌入或其他视图类型 |
+| DAT-04 | P1 | Base 写回单元格、键盘导航、多格提交和可撤销操作；非法值只影响草稿，提交写回 Markdown 唯一来源。 | 部分：原位编辑支持类型的现有值；Tab／Shift+Tab 保存当前格后按表格顺序前进／后退，跳过空缺或不支持的格。Enter 保存（文本 Ctrl+Enter），Esc 取消当前草稿；无效值、IME 候选或外部冲突不写盘、不跳格。保留未改源字节，可撤销最近一次提交；不是多格事务。多格提交和公式待做 |
+| DAT-05 | P1 | Dataview 的内嵌 LIST／TABLE／TASK、目录／标签／属性／链接来源、普通 Markdown 内联字段和声明式行内值、排序分组和错误定位；有界执行，不执行脚本。 | 子集：LIST／TABLE 支持文件夹和 front matter 标签用 AND／OR 组合、类型化筛选、排序和限制；来源括号与否定、正文标签、TASK 与分组待做 |
 | DAT-06 | P1 | 文档任务视图与项目回看：查找未完成项、跳转来源、复查后可勾选正确源任务；不等同任意结果可编辑。 | 待做 |
 | DAT-07 | P2 | 同源数据派生看板、日历、时间线；看板拖动修改状态，日历修改合法日期，工作区布局与数据独立。 | 待做 |
 | DAT-08 | P2 | 显式关系属性、双向查看、无脚本公式、引用聚合；展示零值、缺值与循环，公式格不可写。 | 待做 |
@@ -126,8 +130,10 @@
 | IO-02 | P1 | 单篇 Markdown、自包含 HTML、PDF、Vault ZIP 备份与恢复；提供失效链接和未导出内容报告。 | 待做 |
 | IO-03 | P2 | 明示损失的 Roam／Notion／通用文件导入、格式转换、批量附件映射；同时提供只预览的 dry run。 | 待做 |
 | IO-04 | P2 | CLI／深链、幻灯片、词数／随机笔记、工具与地图、受限网页参考；不把应用变成通用浏览器。 | 待做 |
-| UX-01 | P0 | 支持浅色／深色、紧凑窗口、键盘导航和焦点恢复、读屏名称、缩放、可读对比与中文 IME。 | 部分：主题、紧凑布局、带文字标签及选中样式的 Base／Canvas 图标、捕获后直接键入；系统 IME 和读屏待验 |
-| UX-02 | P1 | 持久化编辑与布局偏好、快捷键冲突检测、本地化、字体、可控主题扩展；设置不打断编辑。 | 部分：切色和专注入口 |
+| IO-05 | P1 | 单 Vault Git 状态、工作树／暂存区差异、本地暂存与取消暂存、提交与历史；远端先做显式、隔离测试，不自动同步。 | 待做 |
+| IO-06 | P1 | 预览并显式迁移旧私有 Vault 的 ZIP；Markdown 和二进制附件原样保留，旧布局、属性类型或插件元数据仅识别并报告，不自动执行或覆盖。 | 待做；不是恢复旧运行时 |
+| UX-01 | P0 | 支持浅色／深色、紧凑窗口、键盘导航和焦点恢复、读屏名称、缩放、可读对比与中文 IME。 | 部分：主题、紧凑布局、带文字标签及选中样式的 Base／Canvas 图标、带原始 Engine 标识的首页按钮、捕获后直接键入；系统 IME 和读屏待验 |
+| UX-02 | P1 | 持久化编辑与布局偏好（拼写、行号、折行、减少动态效果）、可配置快捷键与冲突检测、本地化、字体、声明式主题覆盖；设置不打断编辑。 | 部分：切色和专注入口 |
 | QLT-01 | P0 | 保证文件身份、UTF-8／BOM、LF／CRLF、不相关字节和本地路径边界；不自动执行 Vault 中脚本、远程链接或嵌入。 | 部分：存储边界与冲突用例 |
 | QLT-02 | P0 | 大文档／大 Vault 的明确延迟预算、回归分档和可观测索引进度；相同输入和版本可重复。 | 部分：资源上限、原生验证器 |
 | QLT-03 | P1 | 可重用布局／编辑／绘制原语，按功能子包提供公共契约；CI 验证真实 Linux 构建和 GPU 帧，不靠旧平台通过数。 | 部分：现有子包与 Vulkan CI |
