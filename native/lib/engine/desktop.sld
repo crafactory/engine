@@ -16,9 +16,11 @@
                 posix-error? posix-error-name)
           (npl ui)
           (only (npl ui scene) node-prop-ref node-prop-set! node-alive?)
-          (only (npl ui text-edit) text-buffer-preedit text-buffer-move! text-buffer-cursor text-buffer-anchor)
+          (only (npl ui text-edit) text-buffer-preedit text-buffer-move! text-buffer-cursor text-buffer-anchor
+                text-buffer-insert!)
           (crafactory graph) (crafactory document)
-          (only (crafactory properties) split-frontmatter properties-read property-kind property-display)
+          (only (crafactory properties) split-frontmatter properties-read property-kind
+                property-value property-editor-value property-edit-plan)
           (engine widgets)
           (engine article)
           (engine board)

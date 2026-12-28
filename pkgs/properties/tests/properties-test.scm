@@ -1,5 +1,11 @@
 (import (scheme base) (npl test) (crafactory properties))
 (define (lookup fields key) (cdr (assoc key fields)))
+(define (edit text name input)
+  (let ((plan (property-edit-plan text name input)))
+    (if (vector? plan)
+        (string-append (substring text 0 (vector-ref plan 0)) (vector-ref plan 2)
+                       (substring text (vector-ref plan 1) (string-length text)))
+        plan)))
 (test-begin "Vault properties")
 (let* ((body "** body stays unchanged **\r\n")
        (fixture (string-append (string (integer->char #xfeff)) "---\r\npriority: -2.5 # score\r\n"
@@ -38,5 +44,32 @@
 (let-values (((fields partial?) (properties-read
                   (string-append "---\nfield: " (make-string (* 65 1024) #\a) "\n---\n"))))
   (test-assert "oversized header leaves a visible gap" (and partial? (null? fields))))
+(let* ((body "...\r\n正文\r\n")
+       (lead (string-append (string (integer->char #xfeff)) "---\r\n# header\r\n"))
+       (fields (string-append "active: FALSE   # no\r\ntitle: 'Old' # name\r\ncount: 2 # count\r\n"
+                              "date: 2026-12-27\r\ntags: [paper, \"a]b\"] # list\r\n"
+                              "people:\r\n  - 'Mei'  # preserve quote\r\n  # middle\r\n  - Jo  # second\r\n"
+                              "unsafe: &anchor text\r\nduplicate: a\r\nduplicate: b\r\n"))
+       (source (string-append lead fields body))
+       (changed (edit source "people" "[Mei, Kai]")))
+  (test-equal "block edits leave unchanged items, comments, BOM, EOL and body intact"
+    (string-append lead "active: FALSE   # no\r\ntitle: 'Old' # name\r\ncount: 2 # count\r\n"
+     "date: 2026-12-27\r\ntags: [paper, \"a]b\"] # list\r\n"
+     "people:\r\n  - 'Mei'  # preserve quote\r\n  # middle\r\n  - \"Kai\"  # second\r\n"
+     "unsafe: &anchor text\r\nduplicate: a\r\nduplicate: b\r\n" body) changed)
+  (test-equal "typing false into a text field does not convert it to boolean"
+    "---\ntitle: \"false\" # name\n---\n" (edit "---\ntitle: 'Old' # name\n---\n" "title" "false"))
+  (test-equal "boolean updates only its original token"
+    "---\nactive: true   # no\n---" (edit "---\nactive: FALSE   # no\n---" "active" "true"))
+  (test-equal "date validation retains dates"
+    "---\ndate: 2028-02-29\n---" (edit "---\ndate: 2026-12-27\n---" "date" "2028-02-29"))
+  (test-equal "flow lists can change size and preserve their trailing comment"
+    "---\ntags: [\"paper\", 3, false] # ahead ]\n---\n"
+    (edit "---\ntags: [\"a]b\"] # ahead ]\n---\n" "tags" "[paper, 3, false]"))
+  (test-eq "identical typed values don't normalize formatting" 'unchanged (edit source "active" "false"))
+  (for-each
+    (lambda (item) (test-assert (car item) (not (edit source (car item) (cdr item)))))
+    '(("active" . "perhaps") ("count" . "true") ("date" . "2027-02-29") ("unsafe" . "new")
+      ("duplicate" . "c") ("people" . "[Mei]") ("tags" . "[[nested]]"))))
 (test-end "Vault properties")
 (finish-tests "Vault properties")

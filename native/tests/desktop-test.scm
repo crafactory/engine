@@ -1,9 +1,11 @@
-(import (scheme base) (scheme file) (scheme process-context) (scheme write) (npl test)
+(import (scheme base) (scheme cxr) (scheme file) (scheme process-context) (scheme write) (npl test)
         (only (npl fs) make-directory* delete-directory* path-join read-file-string write-file-string
               read-file-bytevector write-file-bytevector fs-delete-file)
         (npl ui) (npl ui automation)
-        (only (npl ui native) KEY-ENTER KEY-DOWN KEY-UP KEY-ESCAPE KEY-HOME KEY-END KEY-BACKSPACE MOD-CTRL MOD-SHIFT)
-        (only (npl ui scene) node-prop-ref scene-dispatch-wheel!)
+        (only (npl ui native) KEY-ENTER KEY-DOWN KEY-UP KEY-ESCAPE KEY-HOME KEY-END KEY-BACKSPACE MOD-CTRL MOD-SHIFT
+              EVT-MOUSE-MOVE EVT-MOUSE-DOWN EVT-MOUSE-UP)
+        (only (npl ui scene) node-prop-ref scene-dispatch-wheel! scene-dispatch-mouse!)
+        (only (npl ui text-edit) text-x-for-col)
         (only (npl thread) thread-sleep!)
         (engine vault) (engine desktop) (engine editor) (crafactory canvas))
 
@@ -14,6 +16,15 @@
 
 (define (find-id ui id)
   (ui-auto-find ui (lambda (node) (equal? id (node-prop-ref node 'engine-id #f)))))
+
+(define (native-point! ui x y . options)
+  (let ((root (ui-auto-root ui))
+        (button (if (pair? options) (car options) 0))
+        (mods (if (and (pair? options) (pair? (cdr options))) (cadr options) 0)))
+    (scene-dispatch-mouse! root EVT-MOUSE-MOVE 0 (inexact x) (inexact y) mods)
+    (scene-dispatch-mouse! root EVT-MOUSE-DOWN button (inexact x) (inexact y) mods)
+    (scene-dispatch-mouse! root EVT-MOUSE-UP button (inexact x) (inexact y) mods)
+    (ui-auto-layout! ui)))
 
 (define (click ui id)
   (let ((node (find-id ui id)))
@@ -27,7 +38,10 @@
                    (newline (current-error-port))
                    (raise condition)))
       (unless node (error "Missing Engine control" id))
-      (ui-auto-click! ui node))))
+      (if (equal? id 'inline-editor)
+          (let ((r (ui-auto-bounds node)))
+            (native-point! ui (+ (car r) (/ (caddr r) 2)) (+ (cadr r) (/ (cadddr r) 2))))
+          (ui-auto-click! ui node)))))
 
 (define (screen book width)
   (set-theme! (engine-palette #f))
@@ -43,6 +57,80 @@
          (<= (+ (cadr rect) (list-ref rect 3)) height))))
 
 (test-begin "Engine native workspace")
+
+(test-group "Editable property rows and native primary mouse coordinates"
+  (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
+                   (if (file-exists? "native/package.meta") "native/build" "build")))
+         (work (path-join root "desktop-property-edit"))
+         (path (path-join work "Note.md"))
+         (bom #u8(239 187 191))
+         (original (string-append "---\r\n# retain\r\ntitle: 'Old'  # label\r\ncount: 2 # count\r\n"
+                                  "published: false # flag\r\nreview: 2026-12-27\r\ntags: [paper]\r\n"
+                                  "---\r\nabcdef 中文 tail\r\nsecond line\r\n"))
+         (new-title (string-append "---\r\n# retain\r\ntitle: \"false\"  # label\r\ncount: 2 # count\r\n"
+                                   "published: false # flag\r\nreview: 2026-12-27\r\ntags: [paper]\r\n"
+                                   "---\r\nabcdef 中文 tail\r\nsecond line\r\n")))
+    (dynamic-wind
+      (lambda () (make-directory* work))
+      (lambda ()
+        (write-file-bytevector path (editor-bytes bom original))
+        (set-theme! (engine-palette #f))
+        (let ((ui (ui-auto-mount ((engine-view (vault-open work) #f 'live)) 850 820)))
+          (define (assert-bytes label text)
+            (test-equal label (editor-bytes bom text) (read-file-bytevector path)))
+          (define (point x y . options)
+            (let ((r (ui-auto-bounds (find-id ui 'inline-editor))))
+              (apply native-point! ui (+ (car r) x) (+ (cadr r) y) options)))
+          (define (set-cell key value)
+            (click ui (list 'property-input key))
+            (ui-auto-key! ui 65 MOD-CTRL)
+            (ui-auto-ime-commit! ui value)
+            (ui-auto-key! ui KEY-ENTER)
+            (ui-auto-layout! ui))
+          (set-cell "count" "not a number")
+          (click ui 'editor-save)
+          (test-assert "invalid value has an inline explanation" (contains ui "Invalid value"))
+          (assert-bytes "invalid cell does not change disk" original)
+          (set-cell "title" "false")
+          (click ui 'editor-save)
+          (assert-bytes "typed text edit keeps YAML comment, BOM and CRLF byte-exact" new-title)
+          (click ui '(property-toggle "published"))
+          (click ui 'editor-save)
+          (let* ((needle (string-length (string-append "---\r\n# retain\r\ntitle: \"false\"  # label\r\ncount: 2 # count\r\n"
+                                                       "published: ")))
+                 (toggled (string-append (substring new-title 0 needle) "true"
+                                         (substring new-title (+ needle 5) (string-length new-title)))))
+            (assert-bytes "boolean checkbox changes only its value" toggled))
+          (click ui 'source)
+          (point 43 14)
+          (ui-auto-key! ui 90 MOD-CTRL)
+          (ui-auto-key! ui 90 MOD-CTRL)
+          (ui-auto-key! ui 83 MOD-CTRL)
+          (assert-bytes "two Source undos reverse two property commits" original)
+          ;; Native mouse button zero, on an interior character, not the row start.
+          (let* ((line "# retain") (split 4)
+                 (x (+ 43 (text-x-for-col line split 15.0 400 1)))
+                 (prefix (string-length "---\r\n# re")))
+            (point x 42)
+            (point (+ x 30) 42 1)
+            (ui-auto-char! ui #\!)
+            (ui-auto-key! ui 83 MOD-CTRL)
+            (assert-bytes "Source primary click selects exact column; right click does not move it"
+                          (string-append (substring original 0 prefix) "!"
+                                         (substring original prefix (string-length original)))))
+          (ui-auto-key! ui 90 MOD-CTRL)
+          (click ui 'live)
+          (let* ((prefix (string-length (string-append "---\r\n# retain\r\ntitle: 'Old'  # label\r\ncount: 2 # count\r\n"
+                                                       "published: false # flag\r\nreview: 2026-12-27\r\ntags: [paper]\r\n"
+                                                       "---\r\nabcdef 中")))
+                 (x (+ 43 (text-x-for-col "abcdef 中文 tail" 8 15.0 400 0))))
+            (point x 14)
+            (ui-auto-char! ui #\!)
+            (ui-auto-key! ui 83 MOD-CTRL)
+            (assert-bytes "Live primary click selects the exact column next to CJK"
+                          (string-append (substring original 0 prefix) "!"
+                                         (substring original prefix (string-length original)))))))
+      (lambda () (delete-directory* work)))))
 
 (test-group "Inline Live and Source share one conflict-safe editing session"
   (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
@@ -78,7 +166,7 @@
                                         (list 'clock (lambda () clock) later))) 850 820))
                (field (find-id ui 'inline-editor))
                (bounds (ui-auto-bounds field)))
-          (define (point x y) (ui-auto-click-xy! ui (+ (car bounds) x) (+ (cadr bounds) y)))
+          (define (point x y) (native-point! ui (+ (car bounds) x) (+ (cadr bounds) y)))
           (test-assert "Live body is visible without opening any modal"
                        (visible-in-window? ui 'inline-editor 850 820))
           (point 25 51)
@@ -183,10 +271,11 @@
                (field (find-id ui 'inline-editor)))
           (define (point x y)
             (let ((rect (ui-auto-bounds field)))
-              (ui-auto-click-xy! ui (+ (car rect) x) (+ (cadr rect) y))))
+              (native-point! ui (+ (car rect) x) (+ (cadr rect) y))))
           (define (save) (ui-auto-key! ui 83 MOD-CTRL))
-          (for-each (lambda (value) (test-assert value (has ui value)))
-                    '("Field notes: 中文" "0" "false" "2026-12-26" "[design, 中文, 3]" "[Mei, Jo]"))
+          (for-each (lambda (key) (test-assert key (find-id ui (list 'property-input key))))
+                    '("title" "count" "review" "tags" "owners"))
+          (test-assert "boolean has a dedicated editable cell" (find-id ui '(property-toggle "published")))
           (test-assert "unsupported YAML is disclosed" (contains ui "Some YAML"))
           (click ui 'properties-yaml)
           (test-assert "the raw panel exposes comments and unsupported data"
@@ -324,7 +413,7 @@
                (field (find-id ui 'inline-editor)))
           (test-assert "500 KiB document mounts in the editor" field)
           (let ((rect (ui-auto-bounds field)))
-            (ui-auto-click-xy! ui (+ (car rect) 48) (+ (cadr rect) 20)))
+            (native-point! ui (+ (car rect) 48) (+ (cadr rect) 20)))
           (ui-auto-key! ui KEY-END)
           (ui-auto-key! ui KEY-ENTER)
           (ui-auto-ime-commit! ui "汉")

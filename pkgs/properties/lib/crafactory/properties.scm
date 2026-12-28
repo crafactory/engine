@@ -29,12 +29,13 @@
 
 ;; Quote handling applies at the start of a value (or list field), so an
 ;; apostrophe inside an ordinary plain string is not a quoting delimiter.
-(define (scan-fields s comma?)
+(define (scan-fields s comma? . stop)
   (let ((n (string-length s)))
+    (define (mark i) (unless (null? stop) ((car stop) i)))
     (define (segment from to) (string-trim-both (substring s from to)))
     (let scan ((i 0) (start 0) (quote-char #f) (fresh? #t) (out '()))
       (if (= i n)
-          (and (not comma?) (not quote-char) (reverse (cons (segment start n) out)))
+          (and (not comma?) (not quote-char) (begin (mark n) (reverse (cons (segment start n) out))))
           (let ((c (string-ref s i)))
             (cond
               (quote-char
@@ -48,12 +49,13 @@
                  (else (scan (+ i 1) start quote-char #f out))))
               ((and fresh? (memv c '(#\" #\'))) (scan (+ i 1) start c #f out))
               ((and (char=? c #\#) (or fresh? (white? (string-ref s (- i 1)))))
-               (if comma? #f (reverse (cons (segment start i) out))))
+               (if comma? #f (begin (mark i) (reverse (cons (segment start i) out)))))
               ((and comma? (char=? c #\]))
                (let ((tail (segment (+ i 1) n)) (last (segment start i)))
                  (and (or (string=? tail "") (starts? tail #\#))
-                      (if (and (null? out) (string=? last "")) '()
-                          (reverse (cons last out))))))
+                      (begin (mark (+ i 1))
+                        (if (and (null? out) (string=? last "")) '()
+                            (reverse (cons last out)))))))
               ((and comma? (char=? c #\,)) (scan (+ i 1) (+ i 1) #f #t (cons (segment start i) out)))
               (else (scan (+ i 1) start #f (and fresh? (white? c)) out))))))))
 
@@ -147,14 +149,27 @@
             ((and (char=? (string-ref s i) #\-) (white? (string-ref s (+ i 1)))) i)
             (else #f)))))
 
-(define (parse-header header)
+(define (parse-header header . with-ranges)
   (define n (string-length header))
   (define seen (make-hash-table string=?))
   (define (read-line at)
     (let ((end (or (string-index header #\newline at) n)))
       (values (clean-line (substring header at end)) (min n (+ end 1)))))
+  (define (value-span line base first flow?)
+    (let* ((n (string-length line))
+           (start (let skip ((i first))
+                    (if (and (< i n) (white? (string-ref line i))) (skip (+ i 1)) i)))
+           (scan-start (+ start (if flow? 1 0)))
+           (end start))
+      (when (<= scan-start n)
+        (scan-fields (substring line scan-start n) flow? (lambda (i) (set! end (+ scan-start i)))))
+      (let trim ((i end))
+        (if (and (> i start) (white? (string-ref line (- i 1)))) (trim (- i 1))
+            (vector (+ base start) (+ base i)
+                    (and (= start first) (= start i))
+                    (and (= start i) (< i n) (char=? (string-ref line i) #\#)))))))
   (define (body at field)
-    (let gather ((p at) (items '()) (bad? #f) (count 0) (indent #f))
+    (let gather ((p at) (items '()) (spans '()) (bad? #f) (count 0) (indent #f))
       (let-values (((line next) (if (< p n) (read-line p) (values "" p))))
         (let ((marker (list-marker line)))
           (cond
@@ -162,14 +177,18 @@
              (values (cond (bad? #f)
                            ((> count 0) (and (string=? field "") (scalar-list (reverse items))))
                            ((starts? field #\[) (flow-list field))
-                           (else (let ((parts (scan-fields field #f))) (and parts (scalar (car parts)))))) p))
-            ((ignorable? line) (gather next items bad? count indent))
+                           (else (let ((parts (scan-fields field #f))) (and parts (scalar (car parts))))))
+                     p (reverse spans)))
+            ((ignorable? line) (gather next items spans bad? count indent))
             (else
              (let ((parts (and marker (or (not indent) (= indent marker))
                                (scan-fields (substring line (+ marker 2) (string-length line)) #f))))
                (if (and parts (< count 128))
-                   (gather next (cons (car parts) items) bad? (+ count 1) marker)
-                   (gather next items #t count indent)))))))))
+                   (gather next (cons (car parts) items)
+                           (if (null? with-ranges) spans
+                               (cons (value-span line p (+ marker 2) #f) spans))
+                           bad? (+ count 1) marker)
+                   (gather next items spans #t count indent)))))))))
   (let scan ((at 0) (fields '()) (partial? #f) (count 0))
     (cond
       ((= at n)
@@ -188,8 +207,14 @@
                          (raw (if (starts? raw #\#) "" raw))
                          (existing? (hash-table-ref/default seen key #f)))
                     (hash-table-set! seen key (if existing? 'duplicate 'once))
-                    (let-values (((value end) (body next raw)))
-                      (scan end (if (and value (not existing?)) (cons (cons key value) fields) fields)
+                    (let-values (((value end spans) (body next raw)))
+                      (scan end (if (and value (not existing?))
+                                    (cons (cons key (if (null? with-ranges) value
+                                                      (cons value (if (pair? spans) spans
+                                                                      (value-span line at (+ colon 1)
+                                                                                  (starts? raw #\[))))))
+                                          fields)
+                                    fields)
                             (or partial? existing? (not value)) (+ count 1)))))))))))))
 
 ;; JSON-compatible scalar spellings, flat YAML mapping and one scalar-list
@@ -199,3 +224,56 @@
     (cond ((not header) (values '() #f))
           ((> (string-length header) (* 64 1024)) (values '() #t))
           (else (parse-header header)))))
+
+;; The widget edits logical values. Serialization is type preserving and
+;; confined to the spans assigned by the same parser that renders the table.
+(define (property-literal p)
+  (case (property-kind p)
+    ((text) (json->string (property-value p)))
+    ((list) (string-append "[" (string-join (map property-literal (property-value p)) ", ") "]"))
+    (else (property-display p))))
+
+(define (property-editor-value p)
+  (if (eq? (property-kind p) 'text) (property-value p) (property-literal p)))
+
+(define (property-edit-plan text key input)
+  (let-values (((header body) (split-frontmatter text)))
+    (and header (<= (string-length header) (* 64 1024))
+         (<= (string-length input) (* 16 1024))
+         (let-values (((fields partial?) (parse-header header #t)))
+           (let* ((entry (assoc key fields))
+                  (old (and entry (cadr entry)))
+                  (kind (and old (property-kind old)))
+                  (raw (string-trim-both input))
+                  (new (case kind
+                         ((text) (property 'text input))
+                         ((list) (and (starts? raw #\[)
+                                      (not (string-index raw #\newline)) (not (string-index raw #\return))
+                                      (flow-list raw)))
+                         (else
+                           (and old (not (string-index raw #\newline)) (not (string-index raw #\return))
+                                (scalar raw))))))
+             (and new (eq? kind (property-kind new))
+                  (if (string=? (property-literal old) (property-literal new)) 'unchanged
+                      (let* ((offset (+ 1 (string-index text #\newline)))
+                             (ranges (cddr entry))
+                             (block? (pair? ranges))
+                             (spans (if block? ranges (list ranges)))
+                             (before (if block? (property-value old) (list old)))
+                             (values (if block? (property-value new) (list new))))
+                        (and (= (length spans) (length values))
+                             (let* ((first (vector-ref (car spans) 0))
+                                    (out (open-output-string))
+                                    (end
+                                      (let loop ((spans spans) (before before) (values values) (prior first))
+                                        (if (null? spans) prior
+                                            (let ((span (car spans)))
+                                              (write-string (substring header prior (vector-ref span 0)) out)
+                                              (if (string=? (property-literal (car before)) (property-literal (car values)))
+                                                  (write-string (substring header (vector-ref span 0) (vector-ref span 1)) out)
+                                                  (begin
+                                                    (when (vector-ref span 2) (write-char #\space out))
+                                                    (write-string (property-literal (car values)) out)
+                                                    (when (vector-ref span 3) (write-char #\space out))))
+                                              (loop (cdr spans) (cdr before) (cdr values) (vector-ref span 1)))))))
+                               (vector (+ offset first) (+ offset end) (get-output-string out))))))))))))

@@ -21,8 +21,8 @@
 
 | 原生新增证据 | 范围和限制 |
 | --- | --- |
-| DAT-01 / A-QLT-01 | [复杂 front matter 夹具](../native/tests/fixtures/editor/Wrapping.md)覆盖注释、重复键、嵌套映射、块标量及文本／数字／布尔／日期／列表。原生用例额外转换为 BOM + CRLF，检查原始 YAML 展开、切入 Source、编辑正文、保存和撤销后的精确字节。Live 属性控件只读。 |
-| A-EDT-01/02 | 同一夹具覆盖英文单词边界、中文无空格长段、超长 URL、点击续行、Shift+Down 跨视觉行选区、收窄后保持源光标、切模式后的撤销。Native Vault 上传 `vault-wrap-live.ppm`、`vault-wrap-live-dark.ppm` 和 `vault-wrap-live-compact.ppm`。 |
+| DAT-01 / A-QLT-01 | [复杂 front matter 夹具](../native/tests/fixtures/editor/Wrapping.md)覆盖注释、重复键、嵌套映射、块标量及文本／数字／布尔／日期／列表。原生回归用 BOM + CRLF 检查属性表文本编辑、布尔选择、拒绝无效值、Source 撤销和未改字节；属性包另验日期、流式列表及保留项数和逐项注释的块列表写回。未支持的内容仍可展开原文或进 Source。 |
+| A-EDT-01/02 | 同一夹具覆盖英文单词边界、中文无空格长段、超长 URL、点击续行、Shift+Down 跨视觉行选区、收窄后保持源光标、切模式后的撤销。鼠标回归发原生左键编号 0，核对 Source 和 Live 的行内插入位置，并区分右键；另在 X11 原生窗口实际点两种模式的行内位置、键入、核对落盘。Native Vault 上传 `vault-wrap-live.ppm`、`vault-wrap-live-dark.ppm` 和 `vault-wrap-live-compact.ppm`。 |
 | A-CAP-01 | 空 Vault 内点击 Today、New、Inbox 后不再额外点击正文；直接发送普通字符或合成 IME 提交，核对落盘、Today 重开和 New 不重名。另在实际 X11 窗口的临时 Vault 验证三个入口点击后直接键入 ASCII，再用 Ctrl+S 核对磁盘字节。全局快捷键及读屏焦点仍未验。 |
 | A-EDT-03 / A-QLT-02 | 合成 IME 验证候选不落盘和一次提交能撤销；真实系统 IME 未验。500 KiB 只记录字节正确性；未运行延迟 p95 基准。 |
 | A-VLT-03/04/05（部分） | 注入轮询时钟后，在真实临时 Vault 外部创建和删除路径、改写清洁笔记，再在组合输入期间改写有草稿的笔记。核对冲突原件保留、候选不进备份、重新挂载可发现私有草稿，并逐字节恢复到新笔记。另在实际 X11 进程中观察外部新文件进入侧栏，并验证只读文件保存失败、退出重开、从 Drafts 恢复副本及原件不变。未验证进程被强杀前还没取到检查点的草稿，也未验收比对、文件移动日志或大 Vault 轮询开销。 |

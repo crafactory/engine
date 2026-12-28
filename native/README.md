@@ -85,6 +85,11 @@ without a persistent address field. There is no OS folder chooser yet.
   to toggle it. Source exposes all the Markdown without clearing the edit
   buffer or undo history. Complex syntax, tables, embeds and Dataview results
   use the Reading renderer; editing inside those widgets is not supported.
+- **Properties:** The Live property table edits existing text, numbers, dates,
+  booleans and flat lists. Press Enter or Apply in a cell, or click a Boolean
+  toggle. Edits use the note's undo and save history. Block lists can keep
+  their item count and comments; use Source to change their length, add or
+  remove fields, or edit unsupported YAML.
 - **Saving:** The editor flushes after 600 ms of idle time, on navigation or
   normal window close; **Save** or Ctrl+S flushes confirmed text immediately.
   IME candidates are not saved. A failed save keeps the draft and blocks

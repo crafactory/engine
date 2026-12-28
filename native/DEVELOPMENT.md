@@ -32,6 +32,8 @@ CI 构建的是 Linux 开发二进制，不打包或发布安装器，也不代�
 
 脚本先按 [mynpl.rev](mynpl.rev) 检出依赖并准备 wgpu-native，由 NPL 包驱动构建 Linux UI 库，随后使用
 [`package.meta`](package.meta) 和 [`package.lock`](package.lock) 做锁定验证。
+原生构建走默认预编译路径，`native/package.meta` 显式声明 `draw2d`；
+不依赖 `--no-precompile` 绕过包可见性检查。
 改动依赖或库声明后，先运行相应的 `npl --manifest pkgs/<包名>/package.meta pkg resolve`，
 再运行 `npl --manifest native/package.meta pkg resolve`，提交更新后的锁文件。
 单跑子包使用 `npl --manifest pkgs/<包名>/package.meta --locked test`。文档包需要
@@ -46,6 +48,7 @@ mynpl 使用[多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl
 
 ### 常见问题
 
+- **`crafactory/draw2d` 在预编译时不可见：** 更新到同时包含原生清单直接依赖和对应锁文件的版本，再跑验证脚本。
 - **找不到 UI 原生库：** 先运行验证脚本；手动启动时设置
   `NPL_NATIVE_PATH` 和需要的 `LD_LIBRARY_PATH`，见[运行指南](README.md)。
 - **窗口打不开但构建成功：** 分别检查 X11 会话与 Vulkan。无桌面的环境先运行

@@ -487,7 +487,8 @@
       (if (body-insertion-safe?) (text-buffer-handle-ime! buffer (car ev) (cadr ev) (caddr ev)) 'stop)))
   (node-prop-set! node 'on-mouse-down
     (lambda (ev)
-      (when (and (= (car ev) 1) (string=? (text-buffer-preedit buffer) ""))
+      ;; Native UI reports primary = 0; ui-auto-click! historically emits 1.
+      (when (and (= (car ev) 0) (string=? (text-buffer-preedit buffer) ""))
         (set! dragging? (not (pointer! (cadr ev) (caddr ev) (modifier? (cadddr ev) MOD-SHIFT) #t))))
       'stop))
   (node-prop-set! node 'on-mouse-move

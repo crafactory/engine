@@ -26,8 +26,7 @@ for package in vault-store knowledge-graph properties base-query dataview docume
 done
 npl --manifest native/package.meta --locked test
 test -s "$mynpl/lib/npl/native/libnpl_ui.so"
-# The multi-package tool is compiled from source, as in mynpl's Fieldbook CI.
-npl --manifest native/package.meta --locked build engine-native --no-precompile -o "$output/engine-native"
+npl --manifest native/package.meta --locked build engine-native -o "$output/engine-native"
 vault="$root/native/tests/fixtures/vault"
 for theme in light dark compact map quick canvas canvas-dark base base-dark live live-dark; do
   "$output/engine-native" --headless "$theme" "$vault" "$output/vault-$theme.ppm"
