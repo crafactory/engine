@@ -1,5 +1,6 @@
 (define-library (engine board)
   (export board-parse board-view)
-  (import (scheme base) (npl ui) (engine widgets) (crafactory canvas)
+  (import (scheme base) (scheme char) (npl ui) (engine widgets) (crafactory canvas)
+          (only (npl ui scene) node-prop-ref node-prop-set! node-alive?)
           (only (npl string) string-index))
   (include "board.scm"))

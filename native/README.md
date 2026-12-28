@@ -28,7 +28,17 @@ the UI library through the NPL package driver, runs locked tests for nine subpac
 builds `engine-native` and captures wide light, wide dark, compact light,
 local map, quick-open, and light/dark frames for Canvas, Base, Dataview, Live and Source
 with tracked fixture Vaults. It prints a unique
-`native/build/verify.*` directory containing the binary and the frames. To start
+`native/build/verify.*` directory containing the binary and the frames.
+
+Native Vault CI also sets `ENGINE_NATIVE_X11_E2E=1`. Set it locally to run
+the same black-box suite with Xvfb, xauth, xdotool, ImageMagick, and ripgrep.
+The suite launches the built binary, sends actual X11 mouse and keyboard
+events, uses isolated Vaults and application state, compares saved and
+restored file bytes, and saves PNGs plus application logs under `x11/` in
+the verification output directory. It does not replace the Scheme scene
+regressions or validate a real system IME, GPU performance, or non-Linux platforms.
+
+To start
 the desktop app, run the printed binary with an optional Vault directory:
 
 ```bash
@@ -66,16 +76,22 @@ without a persistent address field. There is no OS folder chooser yet.
   path and choose **Find path**. It follows outgoing Wiki links from the
   current note, up to 8 hops and 256 visited nodes. Each returned hop opens
   that note. A partial result is not proof that no path exists.
-- **Canvas:** Choose **CV** on the left rail and open a `.canvas` file.
+- **Canvas:** Choose **Canvas** on the left rail and open a `.canvas` file.
   The native preview draws a fitted viewport with text, file, link and group
   nodes plus their connections. Select a card for its label; a file card can
-  open an indexed Vault document. The preview does not fetch link targets.
-- **Base:** Choose **DB** on the left rail. This is a read-only table over
-  Vault notes and their frontmatter properties. Show up to four property
+  open an indexed Vault document. Select a text card and choose **Edit text**
+  to type directly on the card. Use **Save** or Ctrl+Enter to commit,
+  or Esc to cancel. **Undo text** restores the last edit on that board;
+  **Reload** reads the latest disk version. The board does not fetch link targets.
+- **Base:** Choose **Base** on the left rail. Show up to four property
   columns, filter across all fields or a selected column, click headings
-  for typed sorting, and open a note from its row. **Refresh** rereads
-  properties for the current Vault file snapshot; reopen the Vault to
-  discover files added since it was opened.
+  for typed sorting, and open a note from its row. Select an existing
+  text, number, boolean, date or list value to type inside its cell. Use
+  **Save**, Enter (Ctrl+Enter for text), or Esc to cancel. Saving writes to
+  the original Markdown note. The type stays the same;
+  block-list length cannot change. **Undo edit** reverts the latest Base
+  write when the file still matches what was saved. **Refresh** reindexes
+  known notes; externally added files are discovered by the Vault watcher.
 - **Dataview:** In **Reading**, a `dataview` fence renders read-only query results
   that navigate to the original notes. **Refresh** rereads the property snapshot
   used by Base. In Live or Source, edit the fence as Markdown.
@@ -83,8 +99,36 @@ without a persistent address field. There is no OS folder chooser yet.
   selection show source; inactive lines can show ATX headings, list markers,
   tasks, simple bold/code/Wiki spans. Click an inactive task's gutter checkbox
   to toggle it. Source exposes all the Markdown without clearing the edit
-  buffer or undo history. Complex syntax, tables, embeds and Dataview results
-  use the Reading renderer; editing inside those widgets is not supported.
+  buffer or undo history. Reading uses the separate Markdown renderer;
+  complex blocks such as embeds and Dataview results are not editable widgets
+  inside Live.
+- **Properties:** The Live property table edits existing text, numbers, dates,
+  booleans and flat lists. Press Enter or Apply in a cell, or click a Boolean
+  toggle. Edits use the note's undo and save history. Block lists can keep
+  their item count and comments; use Source to change their length, add or
+  remove fields, or edit unsupported YAML. Short property lists take less
+  vertical space; click **Properties** to collapse them, or **Show YAML**
+  to inspect the original header.
+- **Tags:** The `tags` property has its own chip list. Enter a tag and press
+  Enter or **+ Add**, click a chip to rename it, or use its **×** to remove it.
+  Tags support nested names such as `project/next`. Adding and removing tags
+  works in both inline and block YAML lists without editing YAML syntax.
+- **Markdown tables:** Supported tables are grids in the Live editor itself.
+  Click a cell and type; Enter and Shift+Enter move to the next or previous
+  cell, and arrow keys also navigate. Ctrl+A selects the current cell.
+  Single-line edits use the same save and undo history as the surrounding
+  text. Literal pipes are escaped and alignment and untouched source are
+  preserved. Long cells are clipped at their edges, with the active cell
+  following the caret. Selecting a cell reveals **Add row**, **Drop row**,
+  **Add col**, and **Drop col** below the editor. Insertions go below
+  or to the right of that cell and focus the new cell. Deletes remove the
+  active row or column, except for the header row and the final column.
+  Each action is one undo step; surviving cells and alignments keep their
+  original source bytes. This covers up to 16 top-level rectangular tables
+  with outer pipes, up to 8 columns and 200 rows (including the header) per
+  table, and up to 4096 characters per cell including padding. Use Source
+  for other layouts, reordering, alignment changes, or multi-cell paste. The pinned
+  toolkit still reserves Tab for moving between workspace controls.
 - **Saving:** The editor flushes after 600 ms of idle time, on navigation or
   normal window close; **Save** or Ctrl+S flushes confirmed text immediately.
   IME candidates are not saved. A failed save keeps the draft and blocks
@@ -94,7 +138,9 @@ without a persistent address field. There is no OS folder chooser yet.
 - **Focus and compact windows:** **Focus** hides both side panes; the left rail
   can restore navigation directly. At narrow sizes, **Context** opens the
   right pane on demand and replaces the Explorer when there is not room for
-  both. The rail also switches between the light and dark palettes.
+  both. Rail commands are icon-only; hover or keyboard focus shows the
+  command name in the status bar. The rail also switches between the light
+  and dark palettes. Set `ENGINE_REDUCE_MOTION=1` to skip rail press motion.
 
 ## Behavior and boundaries
 
@@ -112,8 +158,10 @@ without a persistent address field. There is no OS folder chooser yet.
   If a normal window close cannot save, the application attempts a private
   recovery file in `/tmp` and reports its path on stderr; this is not a
   recovery browser, protection from forced termination, filesystem
-  compare-and-swap or a power-loss guarantee. Base and Dataview are still
-  read-only. General rename, move, deletion and Canvas editing are not implemented.
+  compare-and-swap or a power-loss guarantee. Base value and Canvas text
+  saves and their undo operations use the same guarded replacement.
+  Dataview results are read-only. General rename, move, and deletion
+  are not implemented.
 - **Search:** Typing filters note names and paths. **Search contents** explicitly
   scans bounded note text in addition to paths (up to 512 files or 16 MiB per
   scan) and labels partial results. The list is paged; opening a note reads only
@@ -134,8 +182,9 @@ without a persistent address field. There is no OS folder chooser yet.
   the UI. Reopen the Vault to refresh the index.
 - **Canvas compatibility:** Preview input is capped at 1 MiB, 512 nodes and
   1,024 edges. Invalid geometry, duplicate IDs and missing edge endpoints
-  produce an error. Custom colors, rendered Markdown inside cards, attachments,
-  zoom/pan, editing and saving are not part of this preview.
+  produce an error. A text edit changes only the target JSON value and supports
+  up to 64 Ki characters per edited card. Custom colors, rendered Markdown
+  inside cards, attachments, zoom/pan, and editing geometry or edges are not supported.
 - **Base coverage:** Indexes on demand, with limits of 1,024 attempts,
   8 MiB total, and 256 KiB per note. The supported frontmatter subset
   includes text, numbers, booleans, null, dates written as `YYYY-MM-DD`,
@@ -160,9 +209,16 @@ LIMIT 20
 
 - Start with `LIST` (note paths only) or `TABLE` followed by one to four comma-separated property names.
   Use unquoted names starting with an ASCII letter or underscore, followed by letters, digits, underscores, dots or hyphens.
-- Optional clauses must appear in this order: `FROM "Vault-relative folder"`,
+- Optional clauses must appear in this order: `FROM` with quoted Vault-relative folders
+  and YAML `#tag` sources,
   up to eight `WHERE property = | < | > literal` lines (combined with AND),
-  `SORT property [ASC|DESC]`, then `LIMIT 1..100`. A folder includes its descendants.
+  `SORT property [ASC|DESC]`, then `LIMIT 1..100`. Folder sources include
+  descendants. Tag sources use the indexed YAML `tags` property, ignore case,
+  and match nested tags by segment (`#field` matches `field/spring`, not `fields`).
+  Join up to 16 sources with `AND` or `OR`. For example,
+  `FROM "Projects" AND #field OR #inbox` matches tagged project notes plus
+  all notes tagged inbox. AND binds tighter than OR. Parentheses, negation,
+  and tags written only in the note body are not supported.
 - Literals are double-quoted JSON strings, decimal numbers, booleans, null,
   or bare dates such as `2027-01-08`. Text uses Base's case-insensitive
   comparison. Types are not coerced; null equality does not match absent
@@ -173,7 +229,7 @@ LIMIT 20
   12 Dataview blocks per note are evaluated, with up to 4,096 characters
   per query. Counts reflect the indexed snapshot, not unread notes.
 - This is a DQL subset, not full Obsidian Dataview compatibility. Functions,
-  inline queries, expressions, tags as sources, and DataviewJS execution
+  inline queries, expressions, body tags, source combinations, and DataviewJS execution
   are not supported. An unsupported clause shows a diagnostic rather than
   silently running a different query.
 

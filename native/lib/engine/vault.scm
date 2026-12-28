@@ -19,6 +19,9 @@
 (define (vault-canvases vault) (store-paths (vault-store vault) 'canvas))
 (define (vault-note? vault path) (store-member? (vault-store vault) path 'note))
 (define (vault-canvas? vault path) (store-member? (vault-store vault) path 'canvas))
+(define (vault-observations vault)
+  (list (store-observations (vault-store vault) 'note)
+        (store-observations (vault-store vault) 'canvas)))
 
 (define (markdown-path? path)
   (or (string-suffix-ci? ".md" path) (string-suffix-ci? ".markdown" path)))
@@ -79,12 +82,23 @@
             (unique? (if (< i 1000) (next (+ i 1)) (error "Too many untitled notes in this Vault")))
             (else relative)))))
 
+(define (vault-recover-copy! vault bytes)
+  (unless (<= (bytevector-length bytes) note-edit-limit) (error "Recovery copy exceeds edit limit"))
+  (let next ((i 1))
+    (let ((path (if (= i 1) "Recovered.md" (string-append "Recovered " (number->string i) ".md"))))
+      (cond ((store-create-contents! (vault-store vault) path bytes) path)
+            ((< i 1000) (next (+ i 1)))
+            (else (error "Too many recovered notes in this Vault"))))))
+
 (define (vault-read-note/limit vault relative limit)
   (unless (vault-note? vault relative) (error "Not an indexed note" relative))
   (store-read/limit (vault-store vault) relative (min limit note-byte-limit)))
 
 (define (vault-read-canvas vault relative)
   (vault-read-kind vault relative 'canvas (* 1024 1024)))
+
+(define (vault-save-canvas! vault relative original replacement)
+  (store-replace! (vault-store vault) relative 'canvas original replacement (* 1024 1024)))
 
 (define (vault-search-paths vault query)
   (let ((query (string-trim-both query)))

@@ -1,9 +1,10 @@
 (define-record-type <store>
-  (make-store root files groups)
+  (make-store root files groups stamps)
   store?
   (root store-root)
   (files store-files)
-  (groups store-groups))
+  (groups store-groups)
+  (stamps store-stamps))
 
 ;; Create-only, restricted to a visible leaf at the Vault root. The OS
 ;; reserves names atomically, including names occupied by dangling symlinks.
@@ -16,6 +17,25 @@
       (close-port (open-file (path-join root leaf) binary-output
                              (+ open/nofollow open/create open/exclusive) #o600))
       #t)))
+
+;; Publish a new, fully written root note without replacing an existing
+;; entry. The temporary file is not indexed and is removed on failure.
+(define (store-create-contents! snapshot leaf bytes)
+  (unless (visible-component? leaf) (error "Expected a visible Vault-root file name" leaf))
+  (let ((root (store-root snapshot)))
+    (unless (string=? root (fs-realpath root)) (error "Vault root changed" root))
+    (let ((temp (create-temp-file (path-join root ".engine-create-"))))
+      (dynamic-wind
+        (lambda () #f)
+        (lambda ()
+          (call-with-port (open-file temp binary-output open/nofollow)
+            (lambda (p) (write-bytevector bytes p) (flush-output-port p)))
+          (unless (string=? root (fs-realpath root)) (error "Vault root changed" root))
+          (guard (condition
+                  ((and (posix-error? condition) (eq? (posix-error-name condition) 'EEXIST)) #f))
+            (create-hard-link temp (path-join root leaf))
+            #t))
+        (lambda () (fs-delete-file temp))))))
 
 (define (visible-component? name)
   (and (> (string-length name) 0)
@@ -35,6 +55,7 @@
 (define (store-open directory classify)
   (let* ((root (fs-realpath directory)) (stat (fs-lstat root)) (visited 0)
          (files (make-hash-table string=?)) (groups (make-hash-table eq?))
+         (stamps (make-hash-table string=?))
          (kinds '()))
     (define (walk folder prefix depth)
       (when (> depth 64) (error "Vault nesting exceeds 64 directories"))
@@ -57,6 +78,8 @@
                        (let ((prior (hash-table-ref/default groups kind '())))
                          (when (null? prior) (set! kinds (cons kind kinds)))
                          (hash-table-set! groups kind (cons relative prior)))
+                       (hash-table-set! stamps relative
+                         (list (fs-stat-size info) (fs-stat-mtime info) (fs-stat-ctime info) (fs-stat-mode info)))
                        (hash-table-set! files relative kind)))))))))
         (fs-list-directory folder)))
     (unless (and stat (eq? (fs-stat-type stat) 'directory)) (error "Choose a Vault directory"))
@@ -64,10 +87,14 @@
     (for-each (lambda (kind)
                 (hash-table-set! groups kind (list-sort string<? (hash-table-ref/default groups kind '()))))
               kinds)
-    (make-store root files groups)))
+    (make-store root files groups stamps)))
 
 (define (store-paths snapshot kind)
   (hash-table-ref/default (store-groups snapshot) kind '()))
+
+(define (store-observations snapshot kind)
+  (map (lambda (path) (cons path (hash-table-ref/default (store-stamps snapshot) path #f)))
+       (store-paths snapshot kind)))
 
 (define (store-member? snapshot relative kind)
   (and kind (eq? kind (hash-table-ref/default (store-files snapshot) relative #f))))

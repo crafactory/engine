@@ -31,12 +31,38 @@
   (node-prop-set! node 'engine-id id)
   node)
 
+;; Lucide LayoutDashboard and Table2, 24-unit viewBox (ISC/MIT).
+;; https://github.com/lucide-icons/lucide/tree/main/icons
+(define (rail-glyph icon)
+  (define p (make-path))
+  (define (rect x y w h r)
+    (let ((right (+ x w)) (bottom (+ y h)))
+      (path-move-to! p (+ x r) y)
+      (path-line-to! p (- right r) y)
+      (path-quad-to! p right y right (+ y r))
+      (path-line-to! p right (- bottom r))
+      (path-quad-to! p right bottom (- right r) bottom)
+      (path-line-to! p (+ x r) bottom)
+      (path-quad-to! p x bottom x (- bottom r))
+      (path-line-to! p x (+ y r))
+      (path-quad-to! p x y (+ x r) y)
+      (path-close! p)))
+  (case icon
+    ((layout-dashboard) (rect 3 3 7 9 1) (rect 14 3 7 5 1) (rect 14 12 7 9 1) (rect 3 16 7 5 1))
+    ((table-2) (rect 3 3 18 18 2)
+               (path-move-to! p 3 9) (path-line-to! p 21 9)
+               (path-move-to! p 9 3) (path-line-to! p 9 21)))
+  (canvas 19 19 (lambda (painter _w _h)
+    (painter-scale! painter (/ 19.0 24.0))
+    (painter-path! painter p (theme-token 'text) 2.0 #f))))
+
 (define (compact id caption style height width selected run . leading)
   (identified
     (pressable (lambda (_) (run))
       (lambda (over held focused)
         `(box (min-height ,height width ,(if (number? width) width -1) flex-shrink 0 min-width 0 radius 4
-               direction row align center gap 5 justify ,(if (eq? style 'icon) 'center 'start)
+               direction row align center gap 5
+               justify ,(if (eq? style 'icon) 'center 'start)
                clip #t padding (2 6) border-width 1
                border-color ,(lambda () (if (signal-get focused) (theme-token 'focus-ring) 0))
                bg ,(lambda ()
@@ -92,20 +118,27 @@
 
 (define (scroll-area id content . fixed-height)
   (let* ((body (mount-vnode content))
+         (remember (and (pair? fixed-height) (pair? (cdr fixed-height)) (cadr fixed-height)))
          (view (identified
                  (mount-vnode `(scroll-view (min-height 0 min-width 0 direction column clip #t
                                               ,@(if (pair? fixed-height)
                                                     (list 'height (car fixed-height) 'flex-shrink 0)
                                                     '(flex 1)))
                                  ,body)) id)))
+    (define (set-offset! y)
+      (when remember (vector-set! remember 0 y))
+      (node-scroll-set! view 0.0 y))
+    (when remember (set-offset! (vector-ref remember 0)))
     (node-prop-set! view 'on-wheel
       (lambda (event)
         (let ((limit (max 0 (- (node-rect-h body) (node-rect-h view)))))
-          (node-scroll-set! view 0.0 (max 0 (min limit (- (node-scroll-y view) (cadr event))))))
+          (set-offset! (max 0 (min limit (- (node-scroll-y view) (cadr event))))))
         'stop))
     (node-prop-set! view 'on-paint
       (lambda (dl x y w h)
         (let ((total (node-rect-h body)))
+          (when (and remember (> (node-scroll-y view) (max 0 (- total h))))
+            (set-offset! (max 0 (- total h))))
           (when (and (> total h) (> h 20))
             (let* ((thumb (max 18 (* h (/ h total))))
                    (fraction (min 1 (/ (node-scroll-y view) (- total h)))))

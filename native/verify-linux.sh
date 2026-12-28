@@ -26,8 +26,7 @@ for package in vault-store knowledge-graph properties base-query dataview docume
 done
 npl --manifest native/package.meta --locked test
 test -s "$mynpl/lib/npl/native/libnpl_ui.so"
-# The multi-package tool is compiled from source, as in mynpl's Fieldbook CI.
-npl --manifest native/package.meta --locked build engine-native --no-precompile -o "$output/engine-native"
+npl --manifest native/package.meta --locked build engine-native -o "$output/engine-native"
 vault="$root/native/tests/fixtures/vault"
 for theme in light dark compact map quick canvas canvas-dark base base-dark live live-dark; do
   "$output/engine-native" --headless "$theme" "$vault" "$output/vault-$theme.ppm"
@@ -43,9 +42,20 @@ for theme in edit edit-dark; do
   "$output/engine-native" --headless "$theme" "$root/native/tests/fixtures/dataview" "$output/vault-$theme.ppm"
   test "$(wc -c < "$output/vault-$theme.ppm")" -eq 3345616
 done
+for theme in live live-dark live-compact; do
+  "$output/engine-native" --headless "$theme" "$root/native/tests/fixtures/editor" "$output/vault-wrap-$theme.ppm"
+  "$output/engine-native" --headless "$theme" "$root/native/tests/fixtures/tables" "$output/vault-table-$theme.ppm"
+  expected=3345616
+  if [[ "$theme" == live-compact ]]; then expected=1836015; fi
+  test "$(wc -c < "$output/vault-wrap-$theme.ppm")" -eq "$expected"
+  test "$(wc -c < "$output/vault-table-$theme.ppm")" -eq "$expected"
+done
 if "$output/engine-native" --headless light "$vault" "$vault/unsafe-output.ppm"; then
   echo 'Headless capture unexpectedly accepted an output inside the Vault.' >&2
   exit 1
 fi
 test ! -e "$vault/unsafe-output.ppm"
+if [[ "${ENGINE_NATIVE_X11_E2E:-0}" == 1 ]]; then
+  bash native/tests/x11-e2e.sh "$output/engine-native" "$output/x11"
+fi
 printf 'Native Vault verification artifacts: %s\n' "$output"

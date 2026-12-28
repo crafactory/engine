@@ -6,7 +6,7 @@
 
 [功能目标与知识工作流](../docs/PRODUCT-FEATURES.md)是唯一产品清单；用
 [功能验收用例](../docs/PRODUCT-ACCEPTANCE.md)核对行为、失败路径与通过证据。
-当前 Live 可编辑并呈现基础语法，复杂 Markdown 与 Dataview 仍要进入 Reading。
+当前 Live 可编辑、按正文宽度软换行并呈现基础语法及只读属性，复杂 Markdown 与 Dataview 仍要进入 Reading。属性区可展开未投影的 YAML，Source 使用相同缓冲并保留原始源文。
 
 ## 构建与验证
 
@@ -32,6 +32,8 @@ CI 构建的是 Linux 开发二进制，不打包或发布安装器，也不代�
 
 脚本先按 [mynpl.rev](mynpl.rev) 检出依赖并准备 wgpu-native，由 NPL 包驱动构建 Linux UI 库，随后使用
 [`package.meta`](package.meta) 和 [`package.lock`](package.lock) 做锁定验证。
+原生构建走默认预编译路径，`native/package.meta` 显式声明 `draw2d`；
+不依赖 `--no-precompile` 绕过包可见性检查。
 改动依赖或库声明后，先运行相应的 `npl --manifest pkgs/<包名>/package.meta pkg resolve`，
 再运行 `npl --manifest native/package.meta pkg resolve`，提交更新后的锁文件。
 单跑子包使用 `npl --manifest pkgs/<包名>/package.meta --locked test`。文档包需要
@@ -46,6 +48,7 @@ mynpl 使用[多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl
 
 ### 常见问题
 
+- **`crafactory/draw2d` 在预编译时不可见：** 更新到同时包含原生清单直接依赖和对应锁文件的版本，再跑验证脚本。
 - **找不到 UI 原生库：** 先运行验证脚本；手动启动时设置
   `NPL_NATIVE_PATH` 和需要的 `LD_LIBRARY_PATH`，见[运行指南](README.md)。
 - **窗口打不开但构建成功：** 分别检查 X11 会话与 Vulkan。无桌面的环境先运行
@@ -54,7 +57,13 @@ mynpl 使用[多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl
 - **画面正常但笔记跳转有误：** 先在 fixture 补一条最小可复现 Wiki 链接，
   用 Vault 单元测试验证解析到的相对路径或片段，再用桌面自动化验证点击结果。
 - **来链显示不全：** 来链扫描故意受文件数和字节数限制，界面标注部分结果。
-  没有文件监听；重开 Vault 会刷新目录和关系索引。
+  原生交互窗口每轮等待约 2 秒后在后台扫描，再由 UI 线程发布新快照；不是系统事件监听。
+  打开的可编辑 Markdown 使用字节比较，其余文件依赖元数据，同秒同尺寸的变更可能漏检。
+  重开 Vault 会刷新目录和关系索引；已打开的 Canvas 画面需重开。
+- **有冲突的草稿：** 失败保存或观察到有草稿的外部冲突时，已确认的文本写到
+  `$XDG_STATE_HOME/crafactory-engine`（默认 `~/.local/state/crafactory-engine`）下的私有副本。
+  同一 Vault 的 **Drafts** 入口可显式恢复为一个新的 `Recovered.md` 或序号副本，原文件和备份都保留。
+  不保证在强制退出前尚未写入检查点的输入能恢复。
 
 ## 代码从哪里接手
 
@@ -66,6 +75,7 @@ mynpl 使用[多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl
 | [base-index](lib/engine/base-index.scm) / [base-view](lib/engine/base-view.scm) | 首次打开 Base 或含有效 Dataview 查询的笔记后才扫描 Vault。两处共用一个按需刷新、含覆盖信息的类型化属性快照；筛选和排序不读磁盘。 |
 | [dataview](lib/engine/dataview.scm) | 识别原始 Markdown AST 的 Dataview 围栏，将查询结果放回原位置；在原生界面处理错误、覆盖提示、分页与跳转。 |
 | [editor](lib/engine/editor.scm) | Live/Source 共用 mynpl 多行缓冲，按源字符区间投影可见行；主题、命中、选择和 IME 通过 mynpl 绘制/事件。桌面控制器用防抖计时安排保存，写盘后重建派生索引。 |
+| [recovery](lib/engine/recovery.scm) | 读取和独占发布当前用户的私有草稿记录。恢复不把记录中的路径当成写目标，只在当前 Vault 显式创建新文件。 |
 | [navigation](lib/engine/navigation.scm) | 快速打开的排名，以及局部关系图对同一目标和双向关系的归并。 |
 | [exploration](lib/engine/exploration.scm) | 快速打开弹窗、键盘选择，以及可点击的局部图节点。 |
 | [desktop](lib/engine/desktop.scm) / [widgets](lib/engine/widgets.scm) | Vault、标签页和历史的状态协同；mynpl 信号、主题、弹窗和各面板。 |
@@ -75,7 +85,7 @@ mynpl 使用[多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl
 
 | 子包 | 提供 | 暂不承诺 |
 | --- | --- | --- |
-| [vault-store](../pkgs/vault-store) | 类型分类、有序目录快照、有界读取。保存用 `store-replace!` 比较原始字节并同目录暂存后替换；`store-create-empty!` 只独占创建 Vault 根目录中的空文件。 | 不追踪文件变更、不承诺文件系统 CAS 或断电持久性；路径复核不是针对其他进程并发换路径的隔离。 |
+| [vault-store](../pkgs/vault-store) | 类型分类、有序目录和文件元数据快照、有界读取。已有文件用 `store-replace!` 比较字节后替换；恢复副本先写入隐藏暂存文件，再独占发布至 Vault 根目录。 | 不提供事件监听、不承诺文件系统 CAS 或断电持久性；路径复核不是针对其他进程并发换路径的隔离。 |
 | [knowledge-graph](../pkgs/knowledge-graph) | 用 Vault 相对路径作为节点 ID；正反向邻接、扫描覆盖、确定性的有界最短跳数查询。 | 不持久化。已扫描但无出链的笔记与未扫描的节点可区分；索引不全时，有路径不保证全局最短，没路径不等于不存在。 |
 | [properties](../pkgs/properties) | 统一识别 frontmatter 边界，读取平面属性和标量列表。返回类型化字段与是否省略字段；重复键不猜测。 | 不是通用 YAML 解析器，不解析嵌套映射、锚点、自定义标签或块字符串，不回写。 |
 | [base-query](../pkgs/base-query) | 输入 `(make-base-row path fields)`；输出稳定顺序。支持路径和属性包含检索、属性存在性、同类型比较与有类型的排序。 | 不接触 Vault、UI 或脚本执行，不读写 Obsidian 的 `.base` 定义。 |
@@ -91,15 +101,13 @@ mynpl 使用[多包 UI](https://github.com/npl-lang/mynpl/pull/5)：通过 `(npl
 
 ## 后续开发顺序
 
-1. **命名 Base 视图：** Base 和 Dataview 已共享只读属性索引和类型化查询。下一步为命名视图、保存配置及
-   Obsidian `.base` 兼容各自定义格式契约。测量大 Vault 首次打开和更新时延后再决定持久层。
-2. **Template → Slash Commands → Table Editing：** 源文编辑已经有草稿撤销、冲突检测和单文件替换。
-   后续把模板展开和斜杠命令做成可撤销的源文编辑操作；表格编辑还需要源跨度，并验证转义管道、
-   行列变更和未编辑内容逐字节不变。
-3. **Canvas 后续：** 先接缩放、平移和可键盘遍历的节点选择。编辑要等写接口就绪，再做节点移动、
+1. **外部文件变更和可见的草稿恢复后续：** 目前可轮询通知并将已捕获的草稿显式恢复为新笔记。系统事件、真正增量的索引、强杀恢复和版本比对仍待做。
+2. **表格写回：** 在源文编辑事务内增加表格源跨度，验证转义管道、行列变更和未编辑内容逐字节不变。
+3. **Base 写回：** Base 和 Dataview 已共享只读属性索引；为命名视图、保存配置、受控 `.base` 兼容和类型化属性写回分别定义格式契约。
+4. **Canvas 写回：** 先接缩放、平移和可键盘遍历的节点选择。编辑要等写接口就绪，再做节点移动、
    连线编辑、未知字段保留和现有用户画布的无损往返验收。
 
-新增模块不重新启用冻结平台 CI，也不迁移旧插件宿主。
+新增模块不重新启用冻结平台 CI，也不迁移旧插件宿主。当前 mynpl 未向组件公开程序化 scene 焦点切换；捕获按钮在失焦前将键盘与 IME 事件交给正文，正文显示光标。此路径不能替代读屏和完整焦点遍历验收。
 
 每支 PR 都应说明测试了哪些实际用户路径、哪些限制仍在，附上改动前后的原生截图或
 交互证据。通过构建不能替代使用真实 Vault 的验证。

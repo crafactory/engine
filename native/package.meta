@@ -12,6 +12,7 @@
     (path "../pkgs/properties")
     (path "../pkgs/base-query")
     (path "../pkgs/dataview")
+    (path "../pkgs/draw2d")
     (path "../pkgs/canvas"))
   (libraries
     ((engine vault) "lib/engine/vault.sld")

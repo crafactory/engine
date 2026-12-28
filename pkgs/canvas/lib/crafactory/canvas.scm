@@ -66,7 +66,7 @@
 (define (canvas-parse bytes)
   (unless (and (bytevector? bytes) (<= (bytevector-length bytes) (* 1024 1024)))
     (error "Canvas input exceeds 1 MiB or is not UTF-8 bytes"))
-  (let* ((source (utf8->string bytes))
+  (let* ((source (utf8->string/strict bytes))
          (start (let skip ((i 0))
                   (if (and (< i (string-length source))
                            (memv (string-ref source i) '(#\space #\tab #\return #\newline)))

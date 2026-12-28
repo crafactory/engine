@@ -23,6 +23,22 @@
   (test-equal "backend draw contract: groups, then edges, then foreground" '("g" edge "a" "b")
               (reverse operations)))
 (test-assert "empty board is supported" (null? (canvas-nodes (parse "{}"))))
+(let* ((first (string-append "{\r\n \"nested\": {\"nodes\": [{\"id\":\"b\",\"text\":\"标题\"}]}, "
+                            "\"n\\u006fdes\": [" a ", {\"meta\":{\"text\":\"标题\"},"
+                            "\"id\":\"b\",\"type\":\"text\",\"te\\u0078t\": "))
+       (tail (string-append ", \"x\":0,\"y\":0,\"width\":50,\"height\":50,\"number\":9007199254740993123}], "
+                            "\"edges\":[" e "],\"escape\":\"\\u7aef\"}\r\n"))
+       (original (string->utf8 (string-append first "\"标题\"" tail)))
+       (replacement (canvas-edit-text original "b" "新\n\"value\""))
+       (expected (string->utf8 (string-append first "\"新\\n\\\"value\\\"\"" tail))))
+  (test-equal "only the target JSON value token changes, even with nested lookalike keys" expected replacement)
+  (test-equal "replacement parses and edges still target the same node"
+              '("新\n\"value\"" 1)
+              (let ((board (canvas-parse replacement)))
+                (list (canvas-node-value (cadr (canvas-nodes board))) (length (canvas-edges board)))))
+  (test-assert "a semantic no-op returns the original bytes" (eq? original (canvas-edit-text original "b" "标题")))
+  (test-assert "file node writes are outside the edit contract"
+               (guard (_ (else #t)) (canvas-edit-text original "a" "something") #f)))
 (for-each (lambda (input)
             (test-assert input (guard (_ (else #t)) (parse input) #f)))
           (list "[]" "{}{}" "{\"nodes\":{},\"edges\":[]}" "{\"nodes\":[],\"nodes\":[]}"

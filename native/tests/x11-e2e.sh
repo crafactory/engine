@@ -1,0 +1,256 @@
+#!/usr/bin/env bash
+# Black-box interaction against the built application, not the Scheme scene harness.
+set -euo pipefail
+
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+binary="${1:?engine-native binary required}"
+output="${2:?artifact directory required}"
+mkdir -p "$output"
+output="$(realpath "$output")"
+if [[ "${3:-}" != --inside ]]; then
+  exec xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' \
+    bash "$0" "$(realpath "$binary")" "$output" --inside
+fi
+
+export TZ=UTC LC_ALL=C.UTF-8
+work="$(mktemp -d)"
+pid=
+window=
+scenario=launch
+cleanup() {
+  local status=$?
+  if ((status != 0)); then
+    printf 'FAIL native X11 E2E: %s\n' "$scenario" >&2
+    if [[ -n "$window" ]]; then import -window "$window" "$output/failure.png" || true; fi
+    if [[ -f "$output/app.log" ]]; then tail -60 "$output/app.log" >&2; fi
+  fi
+  if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+
+export XDG_RUNTIME_DIR="$work/runtime" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data"
+export XDG_STATE_HOME="$work/state"
+mkdir -m 700 "$XDG_RUNTIME_DIR"
+mkdir "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$work/vault"
+vault="$work/vault"
+
+retry() {
+  local tries
+  for ((tries=0; tries<90; tries++)); do
+    if "$@"; then return 0; fi
+    if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then return 1; fi
+    sleep 0.1
+  done
+  printf 'Timed out waiting in %s: %s\n' "$scenario" "$*" >&2
+  return 1
+}
+launch() {
+  if [[ -n "$pid" ]]; then kill "$pid"; wait "$pid" || true; fi
+  window=
+  "$binary" "$vault" >> "$output/app.log" 2>&1 &
+  pid=$!
+  find_window() {
+    window="$(xdotool search --onlyvisible --name '^Crafactory Engine$' 2>/dev/null | head -1)"
+    [[ -n "$window" ]]
+  }
+  retry find_window
+  xdotool windowfocus --sync "$window"
+  xdotool sleep 0.7
+}
+click() { xdotool mousemove --window "$window" "$1" "$2" click 1 sleep 0.24; }
+key() { xdotool key --clearmodifiers --delay 35 "$@" sleep 0.15; }
+type() { xdotool type --clearmodifiers --delay 32 -- "$1"; }
+snapshot() { import -window "$window" "$output/$1.png"; }
+equals() { cmp -s -- "$1" "$2"; }
+present() { rg -q -F -- "$2" "$1" 2>/dev/null; }
+pass() { printf 'PASS native X11 E2E: %s\n' "$scenario"; }
+
+scenario='empty Vault: New, Inbox and Today focus and save without overwriting'
+launch
+click 108 57
+type 'new capture directly'
+key ctrl+s
+retry present "$vault/Untitled.md" 'new capture directly'
+click 154 57
+type 'inbox capture directly'
+key ctrl+s
+retry present "$vault/Inbox.md" 'inbox capture directly'
+cp -- "$vault/Inbox.md" "$work/inbox.expected"
+click 154 57
+retry equals "$work/inbox.expected" "$vault/Inbox.md"
+click 204 57
+type 'today capture directly'
+key ctrl+s
+today="$vault/$(date +%F).md"
+retry present "$today" 'today capture directly'
+cp -- "$today" "$work/today.expected"
+click 204 57
+retry equals "$work/today.expected" "$today"
+pass
+
+scenario='Live/Source: exact YAML, cross-mode undo and external reload'
+mkdir "$work/editor-vault"
+vault="$work/editor-vault"
+printf '\357\273\277---\r\nstatus: active # keep\r\npriority: 1\r\ntags: [plants, field/spring]\r\n---\r\n# Sample\r\n\r\nFirst line\r\n\r\nLast line' > "$vault/00 Edit.md"
+cp -- "$vault/00 Edit.md" "$work/editor.before"
+cp -- "$work/editor.before" "$work/editor.after"
+printf '!' >> "$work/editor.after"
+launch
+click 438 530
+key ctrl+End
+type '!'
+key ctrl+s
+retry equals "$work/editor.after" "$vault/00 Edit.md"
+click 940 102
+click 451 238
+key ctrl+z ctrl+s
+retry equals "$work/editor.before" "$vault/00 Edit.md"
+cp -- "$work/editor.before" "$work/editor.external"
+printf ' from external writer' >> "$work/editor.external"
+cp -- "$work/editor.external" "$vault/00 Edit.md"
+xdotool sleep 2.4
+click 450 246
+key ctrl+End
+type '!'
+key ctrl+s
+printf '!' >> "$work/editor.external"
+retry equals "$work/editor.external" "$vault/00 Edit.md"
+snapshot live-source
+pass
+
+scenario='source save conflict: external bytes survive and a recovery copy can be restored'
+cp -- "$work/editor.external" "$work/editor.recovered"
+printf '?' >> "$work/editor.recovered"
+cp -- "$work/editor.external" "$work/editor.other-writer"
+printf ' [next external revision]' >> "$work/editor.other-writer"
+type '?'
+cp -- "$work/editor.other-writer" "$vault/00 Edit.md"
+key ctrl+s
+recovery_matches() {
+  local record
+  for record in "$XDG_STATE_HOME"/crafactory-engine/draft-*; do
+    [[ -f "$record" ]] && tail -n +2 -- "$record" | cmp -s -- "$work/editor.recovered" - && return 0
+  done
+  return 1
+}
+retry recovery_matches
+equals "$work/editor.other-writer" "$vault/00 Edit.md"
+launch
+click 968 24
+snapshot recovery-drafts
+click 557 371
+retry equals "$work/editor.recovered" "$vault/Recovered.md"
+equals "$work/editor.other-writer" "$vault/00 Edit.md"
+pass
+
+scenario='Live wrap: English, Chinese and long URL across native window resize'
+mkdir "$work/wrap-vault"
+vault="$work/wrap-vault"
+cp -- "$root/native/tests/fixtures/editor/Wrapping.md" "$vault/Wrapping.md"
+cp -- "$vault/Wrapping.md" "$work/wrap.before"
+cp -- "$work/wrap.before" "$work/wrap.after"
+printf '!' >> "$work/wrap.after"
+launch
+# Close the tall property panel without touching the actual front matter.
+click 395 175
+click 531 467
+key ctrl+End
+xdotool windowsize --sync "$window" 850 720 sleep 0.45
+type '!'
+key ctrl+s
+retry equals "$work/wrap.after" "$vault/Wrapping.md"
+snapshot live-wrap-compact
+key ctrl+z ctrl+s
+retry equals "$work/wrap.before" "$vault/Wrapping.md"
+pass
+
+scenario='Live table: edit a grid cell, save and undo exact source bytes'
+mkdir "$work/table-vault"
+vault="$work/table-vault"
+cp -- "$root/native/tests/fixtures/tables/Field notes.md" "$vault/Field notes.md"
+cp -- "$vault/Field notes.md" "$work/table.before"
+sed 's/玉兰 | 3 | Riverside/玉兰 | 7 | Riverside/' "$work/table.before" > "$work/table.after"
+launch
+snapshot live-table-before
+click 813 465
+key ctrl+a
+type 7
+key ctrl+s
+retry equals "$work/table.after" "$vault/Field notes.md"
+snapshot live-table-edited
+key ctrl+z ctrl+s
+retry equals "$work/table.before" "$vault/Field notes.md"
+pass
+
+scenario='Base: invalid value, single-cell save, exact undo'
+mkdir "$work/workspace-vault"
+vault="$work/workspace-vault"
+cp -a -- "$root/native/tests/fixtures/vault/." "$vault/"
+cp -a -- "$root/native/tests/fixtures/dataview/." "$vault/"
+property="$vault/Projects/Archive.md"
+cp -- "$property" "$work/base.before"
+sed 's/^priority: 1$/priority: 9/' "$work/base.before" > "$work/base.after"
+launch
+click 23 149
+click 759 446
+type x
+key Return
+equals "$work/base.before" "$property"
+key Escape
+click 759 446
+type 9
+snapshot base-inline
+key Return
+retry equals "$work/base.after" "$property"
+click 1246 253
+retry equals "$work/base.before" "$property"
+pass
+
+scenario='Canvas: dark compact window, in-card keyboard save, cancel and undo'
+board="$vault/Boards/Research map.canvas"
+cp -- "$board" "$work/canvas.before"
+sed 's/"text":"Northstar research brief"/"text":"Northstar research brief8"/' "$work/canvas.before" > "$work/canvas.after"
+click 23 189
+click 23 732
+click 143 91
+xdotool windowsize --sync "$window" 600 720 sleep 0.45
+click 347 376
+key Return
+type 7
+key Escape
+equals "$work/canvas.before" "$board"
+click 347 376
+key Return
+type 8
+snapshot canvas-inline-dark-compact
+key ctrl+Return
+retry equals "$work/canvas.after" "$board"
+click 494 99
+retry equals "$work/canvas.before" "$board"
+pass
+
+scenario='Dataview: compound source in Reading opens the matching note'
+mkdir -p "$work/query-vault/Selected" "$work/query-vault/Excluded"
+vault="$work/query-vault"
+printf '# Query\n\n```dataview\nTABLE rank\nFROM "Selected" AND #field OR #special\nSORT rank DESC\n```\n' > "$vault/00 Query.md"
+printf '%s\n' '---' 'rank: 10' 'tags: [field/spring]' '---' '' 'Expected target' > "$vault/Selected/Match.md"
+printf '%s\n' '---' 'rank: 99' 'tags: [field/spring]' '---' '' 'Excluded target' > "$vault/Excluded/Other.md"
+cp -- "$vault/Selected/Match.md" "$work/query.before"
+cp -- "$vault/Excluded/Other.md" "$work/query.other"
+launch
+click 998 102
+snapshot dataview-reading
+click 402 296
+click 895 102
+click 410 516
+key ctrl+End
+type '!'
+key ctrl+s
+cp -- "$work/query.before" "$work/query.after"
+printf '!' >> "$work/query.after"
+retry equals "$work/query.after" "$vault/Selected/Match.md"
+equals "$work/query.other" "$vault/Excluded/Other.md"
+pass
+
+printf 'Native X11 E2E completed with a real built process and isolated fixtures.\n'
