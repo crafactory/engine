@@ -44,6 +44,14 @@
             '(1 "Projects/Archive/old.md") (run "LIST\nFROM #private"))
 (test-equal "tag source does not match arbitrary tag prefixes"
             '(0) (run "LIST\nFROM #fie"))
+(test-equal "combine a nested folder and case-folded YAML tag"
+            '(1 "Projects/Archive/old.md") (run "LIST\nFROM #FIELD AND \"Projects/Archive\""))
+(test-equal "AND binds tighter than OR; duplicate match is returned once"
+            '(2 "Projects/Archive/old.md" "Projects/a.md")
+            (run "LIST\nFROM #field OR \"Projects/Archive\" AND #private\nSORT rank DESC"))
+(test-equal "mixed sources retain WHERE, sort and limit semantics"
+            '(2 "Projects-old/y.md")
+            (run "TABLE rank\nFROM #field AND \"Projects/Archive\" OR \"Projects-old\"\nWHERE rank > 5\nSORT rank DESC\nLIMIT 1"))
 (test-equal "path sort override" '(7 "z.md") (run "LIST\nSORT file.path DESC\nLIMIT 1"))
 (test-equal "diagnostic preserves the source line" "Line 3: LIMIT must be an integer from 1 to 100"
             (message "LIST\n\nLIMIT 101"))
@@ -54,7 +62,11 @@
                   "LIST\nFROM \"../Projects\"" "LIST\nFROM \"/Projects\""
                   "LIST\nFROM \"Projects//Archive\"" "LIST\nFROM \"Projects/\""
                   "LIST\nFROM #field/" "LIST\nFROM #field//notes" "LIST\nFROM #123"
-                  "LIST\nFROM #field AND \"Projects\"" "LIST\nWHERE state = #field"
+                  "LIST\nFROM #field AND" "LIST\nFROM OR #field" "LIST\nFROM #field #private"
+                  "LIST\nFROM #field AND OR #private" "LIST\nFROM #field OR \"../Projects\""
+                  (let loop ((n 16) (s "LIST\nFROM #field"))
+                    (if (= n 0) s (loop (- n 1) (string-append s " OR #field"))))
+                  "LIST\nWHERE state = #field"
                   "LIST\nWHERE rank >= 2" "LIST\nWHERE state = open" "LIST\nWHERE state = \"open"
                   "LIST\nWHERE state = \"\\q\"" "LIST\nWHERE rank = (read)"
                   "LIST\nWHERE ready < true" "LIST\nWHERE rank = 1 OR rank = 2"

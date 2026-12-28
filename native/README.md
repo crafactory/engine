@@ -28,7 +28,17 @@ the UI library through the NPL package driver, runs locked tests for nine subpac
 builds `engine-native` and captures wide light, wide dark, compact light,
 local map, quick-open, and light/dark frames for Canvas, Base, Dataview, Live and Source
 with tracked fixture Vaults. It prints a unique
-`native/build/verify.*` directory containing the binary and the frames. To start
+`native/build/verify.*` directory containing the binary and the frames.
+
+Native Vault CI also sets `ENGINE_NATIVE_X11_E2E=1`. Set it locally to run
+the same black-box suite with Xvfb, xauth, xdotool, ImageMagick, and ripgrep.
+The suite launches the built binary, sends actual X11 mouse and keyboard
+events, uses isolated Vaults and application state, compares saved and
+restored file bytes, and saves PNGs plus application logs under `x11/` in
+the verification output directory. It does not replace the Scheme scene
+regressions or validate a real system IME, GPU performance, or non-Linux platforms.
+
+To start
 the desktop app, run the printed binary with an optional Vault directory:
 
 ```bash
@@ -199,11 +209,16 @@ LIMIT 20
 
 - Start with `LIST` (note paths only) or `TABLE` followed by one to four comma-separated property names.
   Use unquoted names starting with an ASCII letter or underscore, followed by letters, digits, underscores, dots or hyphens.
-- Optional clauses must appear in this order: `FROM "Vault-relative folder"` or `FROM #tag`,
+- Optional clauses must appear in this order: `FROM` with quoted Vault-relative folders
+  and YAML `#tag` sources,
   up to eight `WHERE property = | < | > literal` lines (combined with AND),
   `SORT property [ASC|DESC]`, then `LIMIT 1..100`. Folder sources include
   descendants. Tag sources use the indexed YAML `tags` property, ignore case,
   and match nested tags by segment (`#field` matches `field/spring`, not `fields`).
+  Join up to 16 sources with `AND` or `OR`. For example,
+  `FROM "Projects" AND #field OR #inbox` matches tagged project notes plus
+  all notes tagged inbox. AND binds tighter than OR. Parentheses, negation,
+  and tags written only in the note body are not supported.
 - Literals are double-quoted JSON strings, decimal numbers, booleans, null,
   or bare dates such as `2027-01-08`. Text uses Base's case-insensitive
   comparison. Types are not coerced; null equality does not match absent

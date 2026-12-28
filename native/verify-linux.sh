@@ -55,4 +55,7 @@ if "$output/engine-native" --headless light "$vault" "$vault/unsafe-output.ppm";
   exit 1
 fi
 test ! -e "$vault/unsafe-output.ppm"
+if [[ "${ENGINE_NATIVE_X11_E2E:-0}" == 1 ]]; then
+  bash native/tests/x11-e2e.sh "$output/engine-native" "$output/x11"
+fi
 printf 'Native Vault verification artifacts: %s\n' "$output"

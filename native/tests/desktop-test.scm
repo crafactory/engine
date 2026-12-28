@@ -972,7 +972,7 @@
     (dynamic-wind
       (lambda () (make-directory* work))
       (lambda ()
-        (write-file-string overview "# Overview\n\n```dataview\nTABLE priority\nFROM #field\n```\n")
+        (write-file-string overview "# Overview\n\n```dataview\nTABLE priority\nFROM #field AND #field OR #unused\n```\n")
         (write-file-bytevector note before)
         (write-file-string outside "---\ntags: [fields]\n---\n#field inline is not indexed\n")
         (let ((ui (screen (vault-open work) 850)))
