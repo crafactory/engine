@@ -69,14 +69,16 @@ without a persistent address field. There is no OS folder chooser yet.
 - **Canvas:** Choose **Canvas** on the left rail and open a `.canvas` file.
   The native preview draws a fitted viewport with text, file, link and group
   nodes plus their connections. Select a card for its label; a file card can
-  open an indexed Vault document. Select a text card and choose **Edit text**,
-  then **Save text**. **Undo text** restores the last edit on that board;
+  open an indexed Vault document. Select a text card and choose **Edit text**
+  to type directly on the card. Use **Save** or Ctrl+Enter to commit,
+  or Esc to cancel. **Undo text** restores the last edit on that board;
   **Reload** reads the latest disk version. The board does not fetch link targets.
 - **Base:** Choose **Base** on the left rail. Show up to four property
   columns, filter across all fields or a selected column, click headings
   for typed sorting, and open a note from its row. Select an existing
-  text, number, boolean, date or list value and use **Save property** to
-  write it back to the original Markdown note. The type stays the same;
+  text, number, boolean, date or list value to type inside its cell. Use
+  **Save**, Enter (Ctrl+Enter for text), or Esc to cancel. Saving writes to
+  the original Markdown note. The type stays the same;
   block-list length cannot change. **Undo edit** reverts the latest Base
   write when the file still matches what was saved. **Refresh** reindexes
   known notes; externally added files are discovered by the Vault watcher.
@@ -126,7 +128,9 @@ without a persistent address field. There is no OS folder chooser yet.
 - **Focus and compact windows:** **Focus** hides both side panes; the left rail
   can restore navigation directly. At narrow sizes, **Context** opens the
   right pane on demand and replaces the Explorer when there is not room for
-  both. The rail also switches between the light and dark palettes.
+  both. Rail commands are icon-only; hover or keyboard focus shows the
+  command name in the status bar. The rail also switches between the light
+  and dark palettes. Set `ENGINE_REDUCE_MOTION=1` to skip rail press motion.
 
 ## Behavior and boundaries
 

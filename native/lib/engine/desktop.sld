@@ -15,7 +15,8 @@
                 file-info-regular? file-info-directory? user-effective-uid create-directory create-hard-link
                 posix-error? posix-error-name)
           (npl ui)
-          (only (npl ui scene) node-prop-ref node-prop-set! node-alive?)
+          (only (npl ui scene) node-prop-ref node-prop-set! node-alive? ANIM-SCALE)
+          (only (npl ui native) MOD-CTRL)
           (only (npl ui text-edit) text-buffer-preedit text-buffer-move! text-buffer-cursor text-buffer-anchor
                 text-buffer-insert! text-buffer-delete-selection!)
           (crafactory graph) (crafactory document)

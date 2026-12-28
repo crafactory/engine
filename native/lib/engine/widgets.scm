@@ -61,10 +61,9 @@
     (pressable (lambda (_) (run))
       (lambda (over held focused)
         `(box (min-height ,height width ,(if (number? width) width -1) flex-shrink 0 min-width 0 radius 4
-               direction ,(if (eq? style 'rail-label) 'column 'row) align center
-               gap ,(if (eq? style 'rail-label) 0 5)
-               justify ,(if (memq style '(icon rail-label)) 'center 'start)
-               clip #t padding ,(if (eq? style 'rail-label) '(1 1) '(2 6)) border-width 1
+               direction row align center gap 5
+               justify ,(if (eq? style 'icon) 'center 'start)
+               clip #t padding (2 6) border-width 1
                border-color ,(lambda () (if (signal-get focused) (theme-token 'focus-ring) 0))
                bg ,(lambda ()
                      (cond ((selected) (theme-token 'selection))
@@ -73,7 +72,7 @@
                            (else 0))))
            ,@(if (pair? leading) (list (car leading)) '())
            ,@(if caption
-                 (list (txt (case style ((icon) 16) ((rail-label) 9) (else 12)) 600
+                 (list (txt (if (eq? style 'icon) 16 12) 600
                             (case style ((accent) 'accent) ((quiet) 'text-muted)
                               ((solid) 'accent-text) (else 'text)) caption))
                  '()))))
