@@ -375,4 +375,23 @@ key ctrl+z ctrl+s
 retry equals "$work/editor.before" "$note"
 pass
 
+scenario='Engine icon returns from Base to the editable Vault'
+mkdir "$work/brand-vault"
+vault="$work/brand-vault"
+note="$vault/00 Brand.md"
+printf 'Original brand fixture' > "$note"
+printf 'Original brand fixture!' > "$work/brand.saved"
+launch
+click 23 149
+click 22 22
+snapshot engine-brand-light
+click 441 220
+key ctrl+End
+type '!'
+key ctrl+s
+retry equals "$work/brand.saved" "$note"
+click 23 732
+snapshot engine-brand-dark
+pass
+
 printf 'Native X11 E2E completed with a real built process and isolated fixtures.\n'

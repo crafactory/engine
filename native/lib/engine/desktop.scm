@@ -1263,7 +1263,8 @@
          (box (height ,workspace-height min-height 0 flex-shrink 0 direction row)
            (box (width 46 flex-shrink 0 min-height 0 direction column align center gap 6 padding (5 4)
                  bg ,(tone 'rail))
-             ,(compact 'home "CF" 'accent 34 35 never (lambda () (set-mode! 'files)))
+             ,(rail-action 'home "Crafactory Engine · Explorer" (engine-mark) never
+                           (lambda () (set-mode! 'files)))
              ,(line)
              ,(rail-button 'explorer "Explorer" (ui-icon 13 17 (tone 'text)) 'files)
              ,(rail-button 'show-search "Search" (ui-icon 9 17 (tone 'text)) 'search)

@@ -5,8 +5,8 @@ New development and build changes go through a feature branch and Pull Request. 
 New development is under `native/`, with NPL and mynpl. Read the
 [native development handbook](native/DEVELOPMENT.md), run
 `bash native/verify-linux.sh`, and add native regressions for behavior changes.
-Electron/Node.js and Android are frozen; do not extend their runtimes, update
-their dependencies, or run their old CI checks as native acceptance.
+The retired runtimes and their historical tests are not part of this tree or
+native acceptance. The [product list](docs/PRODUCT-FEATURES.md) records migration goals.
 
 Open PRs early and push frequent, reviewable commits. Request CodeRabbit review early and normally use one or two effective review-and-fix rounds; do not repeatedly chase optional feedback or bot approval at the expense of feature delivery. Fix known blocking correctness/security issues and add regressions. Resolve repaired threads and explicitly record any accepted risks or deferred non-blocking suggestions.
 
@@ -17,4 +17,4 @@ Its build and screenshots are for review,
 not publication. Old platform artifacts and workflows are retained in Git and
 GitHub history only; this project does not publish a native installer yet.
 
-Compatibility remains a clean-room, original MIT implementation based on public behavior. Keep all incomplete parent features unchecked. Test real upstream plugin bytes only in disposable vaults, without rewriting, incorporating or distributing those implementations.
+Compatibility remains a clean-room, original MIT implementation based on public behavior. Keep full workflows unverified until their native acceptance passes. Do not copy reference-product implementations or execute Vault plugins.

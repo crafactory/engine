@@ -27,6 +27,10 @@ done
 npl --manifest native/package.meta --locked test
 test -s "$mynpl/lib/npl/native/libnpl_ui.so"
 npl --manifest native/package.meta --locked build engine-native -o "$output/engine-native"
+mkdir "$output/assets"
+cp -- native/assets/crafactory-engine.{svg,png} "$output/assets/"
+cmp -- native/assets/crafactory-engine.svg "$output/assets/crafactory-engine.svg"
+cmp -- native/assets/crafactory-engine.png "$output/assets/crafactory-engine.png"
 vault="$root/native/tests/fixtures/vault"
 for theme in light dark compact map quick canvas canvas-dark base base-dark live live-dark; do
   "$output/engine-native" --headless "$theme" "$vault" "$output/vault-$theme.ppm"

@@ -48,5 +48,6 @@ jobs:
           path: |
             native/build/verify.*/vault-*.ppm
             native/build/verify.*/x11/
+            native/build/verify.*/assets/
           if-no-files-found: error
         if: always()

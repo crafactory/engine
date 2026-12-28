@@ -31,6 +31,25 @@
   (node-prop-set! node 'engine-id id)
   node)
 
+;; Keep the embedded mark in sync with native/assets/crafactory-engine.svg.
+;; Embedding the path makes it available even in a relocated binary or a headless capture.
+(define (engine-mark)
+  (let ((p (make-path)))
+    (path-move-to! p 23 9)
+    (path-line-to! p 12 9)
+    (path-line-to! p 7 16)
+    (path-line-to! p 12 23)
+    (path-line-to! p 23 23)
+    (path-move-to! p 18 9)
+    (path-line-to! p 13 16)
+    (path-line-to! p 18 23)
+    (path-move-to! p 13 16)
+    (path-line-to! p 25 16)
+    `(box (width 22 height 22 flex-shrink 0 radius 4.8125 bg ,#x202322FF)
+       ,(canvas 22 22 (lambda (painter _w _h)
+          (painter-scale! painter (/ 22.0 32.0))
+          (painter-path! painter p #x93C5AFFF 2.3 #f))))))
+
 ;; Lucide LayoutDashboard and Table2, 24-unit viewBox (ISC/MIT).
 ;; https://github.com/lucide-icons/lucide/tree/main/icons
 (define (rail-glyph icon)

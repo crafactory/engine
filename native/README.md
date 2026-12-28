@@ -5,7 +5,6 @@ the note body to edit directly; **Source** edits the same buffer and **Reading**
 is the full read-only renderer. The Live surface is an initial Markdown
 subset, not full Live Preview parity. See the [product targets](../docs/PRODUCT-FEATURES.md)
 and [acceptance cases](../docs/PRODUCT-ACCEPTANCE.md).
-The legacy Electron and Android trees remain in the repository but are frozen.
 
 ## Linux development
 
@@ -28,7 +27,11 @@ the UI library through the NPL package driver, runs locked tests for nine subpac
 builds `engine-native` and captures wide light, wide dark, compact light,
 local map, quick-open, and light/dark frames for Canvas, Base, Dataview, Live and Source
 with tracked fixture Vaults. It prints a unique
-`native/build/verify.*` directory containing the binary and the frames.
+`native/build/verify.*` directory containing the binary, the frames and
+byte-for-byte copies of the original [SVG](assets/crafactory-engine.svg) and
+[PNG](assets/crafactory-engine.png). The app embeds the SVG mark in the
+Explorer button; no asset directory, window manager or network is needed for
+that button. There is no system launcher installer.
 
 Native Vault CI also sets `ENGINE_NATIVE_X11_E2E=1`. Set it locally to run
 the same black-box suite with Xvfb, xauth, xdotool, ImageMagick, and ripgrep.
