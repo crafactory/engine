@@ -40,5 +40,42 @@
               (document-live-tables "A | B\n--- | ---\nC | D"))
   (test-equal "fenced table-shaped text is not editable" '()
               (document-live-tables (string-append "```\n" header "```\n"))))
+(define (structure-live text table-index row col op)
+  (document-table-structure-plan text (list-ref (document-live-tables text) table-index) row col op))
+(define (structure-applied s plan)
+  (and plan (string-append (substring s 0 (vector-ref plan 0)) (vector-ref plan 2)
+                           (substring s (vector-ref plan 1) (string-length s)))))
+(let* ((prefix "---\r\nlabel: 中文 # unchanged\r\n---\r\n\r\n| Other |\n| --- |\n\n")
+       (body "| Name | Qty |  \r\n| :--- | ---: |\r\n| 猫\\|狗 | 1 |\n| Last | 2 |")
+       (suffix "\r\n\r\nAfter\n")
+       (s (string-append prefix body suffix)))
+  (define (check label row col op expected)
+    (test-equal label (string-append prefix expected suffix)
+                (structure-applied s (structure-live s 1 row col op))))
+  (check "insert below the header, never above the alignment guide" 0 0 'add-row
+         "| Name | Qty |  \r\n| :--- | ---: |\r\n|  |  |\r\n| 猫\\|狗 | 1 |\n| Last | 2 |")
+  (check "delete first data row and only its terminator" 1 1 'remove-row
+         "| Name | Qty |  \r\n| :--- | ---: |\r\n| Last | 2 |")
+  (check "delete final row but preserve the table-final CRLF" 2 0 'remove-row
+         "| Name | Qty |  \r\n| :--- | ---: |\r\n| 猫\\|狗 | 1 |")
+  (check "add a column and a guide cell without changing neighboring slices" 1 0 'add-column
+         "| Name |  | Qty |  \r\n| :--- | --- | ---: |\r\n| 猫\\|狗 |  | 1 |\n| Last |  | 2 |")
+  (check "delete corresponding cells, including the matching alignment guide" 1 0 'remove-column
+         "| Qty |  \r\n| ---: |\r\n| 1 |\n| 2 |")
+  (test-equal "header cannot be deleted" #f (structure-live s 1 0 0 'remove-row))
+  (test-equal "last column cannot be deleted" #f (structure-live s 0 0 0 'remove-column)))
+(let* ((s "| Name |\r\n| --- |")
+       (plan (structure-live s 0 0 0 'add-row)))
+  (test-equal "header-only table with no terminating newline can gain one row"
+              "| Name |\r\n| --- |\r\n|  |" (structure-applied s plan))
+  (test-equal "caret targets the middle of padding in the added cell"
+              (+ (string-length s) 4) (and plan (vector-ref plan 3))))
+(let ((wide "|a|b|c|d|e|f|g|h|\n|---|---|---|---|---|---|---|---|")
+      (tall (let ((out (open-output-string)))
+              (write-string "| h |\n| --- |" out)
+              (do ((i 0 (+ i 1))) ((= i 199) (get-output-string out))
+                (write-string "\n| v |" out)))))
+  (test-equal "ninth column is rejected before editing" #f (structure-live wide 0 0 0 'add-column))
+  (test-equal "201st row is rejected before editing" #f (structure-live tall 0 199 0 'add-row)))
 (test-end "Document model")
 (finish-tests "Document model")

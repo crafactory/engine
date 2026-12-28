@@ -103,10 +103,15 @@ without a persistent address field. There is no OS folder chooser yet.
   Single-line edits use the same save and undo history as the surrounding
   text. Literal pipes are escaped and alignment and untouched source are
   preserved. Long cells are clipped at their edges, with the active cell
-  following the caret. This covers up to 16 top-level rectangular tables
+  following the caret. Selecting a cell reveals **Add row**, **Delete row**,
+  **Add col**, and **Delete col** below the editor. Insertions go below
+  or to the right of that cell and focus the new cell. Deletes remove the
+  active row or column, except for the header row and the final column.
+  Each action is one undo step; surviving cells and alignments keep their
+  original source bytes. This covers up to 16 top-level rectangular tables
   with outer pipes, up to 8 columns and 200 rows (including the header) per
   table, and up to 4096 characters per cell including padding. Use Source
-  for other layouts, structure changes, or multi-cell paste. The pinned
+  for other layouts, reordering, alignment changes, or multi-cell paste. The pinned
   toolkit still reserves Tab for moving between workspace controls.
 - **Saving:** The editor flushes after 600 ms of idle time, on navigation or
   normal window close; **Save** or Ctrl+S flushes confirmed text immediately.

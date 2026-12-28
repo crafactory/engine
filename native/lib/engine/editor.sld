@@ -5,7 +5,7 @@
           (only (npl bitwise) fxand)
           (only (npl binary) utf8->string/strict)
           (only (crafactory document) document-parse note-markdown-body markdown-attr
-                document-live-tables document-table-cell-literal)
+                document-live-tables document-table-cell-literal document-table-structure-plan)
           (only (crafactory properties) split-frontmatter)
           (only (mynpl markdown) markdown-kind markdown-children markdown-byte-range)
           (only (npl ui async) ui-current-window-handle)

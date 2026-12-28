@@ -488,18 +488,50 @@
   (define (current-cell r pos)
     (let ((col (and (grid-row? r) (grid-col-at r pos))))
       (and col (vector-ref (grid-cells r) col))))
+  (define (grid-target)
+    (and (not (source?))
+         (let* ((cur (text-buffer-cursor buffer)) (anc (text-buffer-anchor buffer))
+                (rs (signal-get rows)) (r (vector-ref rs (visual-index rs cur)))
+                (col (and (grid-row? r) (grid-col-at r cur))))
+           (and col (equal? col (grid-col-at r anc)) r))))
+  (define (apply-grid-plan! plan)
+    (let ((start (vector-ref plan 0)) (end (vector-ref plan 1)) (change (vector-ref plan 2)))
+      (set! goal-x #f)
+      (batch (lambda ()
+        (signal-set! upstream #f)
+        (unless (and (= start end) (string=? change ""))
+          (text-buffer-move! buffer start #f)
+          (text-buffer-move! buffer end #t)
+          (if (string=? change "") (text-buffer-delete-selection! buffer)
+              (text-buffer-insert! buffer change)))
+        (text-buffer-move! buffer (vector-ref plan 3) #f)))))
+  (define (grid-structure! op)
+    (cond
+      ((not (string=? "" (text-buffer-preedit buffer))) "Finish composing text first.")
+      ((grid-target)
+       => (lambda (r)
+            (let* ((table (grid-block r)) (col (grid-col-at r (text-buffer-cursor buffer)))
+                   (rows (vector-ref table 1))
+                   (row (let find ((xs rows) (i 0))
+                          (if (= (vector-ref r 0) (vector-ref (car xs) 0)) i
+                              (find (cdr xs) (+ i 1)))))
+                   (plan (document-table-structure-plan (text-buffer-text buffer) table row col op)))
+              (if plan
+                  (begin (apply-grid-plan! plan) #f)
+                  (case op
+                    ((remove-row) (if (= row 0) "The header row cannot be deleted."
+                                      "This row cannot be deleted safely in Live."))
+                    ((remove-column) (if (= (vector-length (grid-cells r)) 1)
+                                         "The last column cannot be deleted in Live."
+                                         "This column cannot be deleted safely in Live."))
+                    ((add-row) (if (= (length rows) 200) "Live tables support up to 200 rows."
+                                   "This row cannot be added safely in Live."))
+                    ((add-column) (if (= (vector-length (grid-cells r)) 8) "Live tables support up to 8 columns."
+                                      "This column cannot be added safely in Live.")))))))
+      (else "Select a single table cell first.")))
   (define (grid-change! s cell a b inserted)
     (let ((plan (and cell (grid-edit-plan s cell a b inserted))))
-      (when plan
-        (let ((start (vector-ref plan 0)) (end (vector-ref plan 1)) (change (vector-ref plan 2)))
-          (batch (lambda ()
-            (signal-set! upstream #f)
-            (unless (and (= start end) (string=? change ""))
-              (text-buffer-move! buffer start #f)
-              (text-buffer-move! buffer end #t)
-              (if (string=? change "") (text-buffer-delete-selection! buffer)
-                  (text-buffer-insert! buffer change)))
-            (text-buffer-move! buffer (vector-ref plan 3) #f)))))
+      (when plan (apply-grid-plan! plan))
       'stop))
   (define (grid-edge r end?)
     (if (grid-row? r)
@@ -690,7 +722,7 @@
       (source?)
       (untrack keep-in-body!)))
   ;; The pinned toolkit does not expose the active scene root to event
-  ;; callbacks. A focused capture button delegates its input until blur.
+  ;; callbacks. A focused capture or grid button delegates input until blur.
   (create-effect
     (lambda ()
       (let ((proxy? (signal-get capture-focus)))
@@ -710,4 +742,4 @@
                      (max (- (+ cy row-height top) (view-height)) (min (y-scroll) cy)))
             (scroll! (x-scroll) (y-scroll)))
         (node-mark-dirty! node DIRTY-PAINT))))
-  node)
+  (vector node grid-target grid-structure!))
