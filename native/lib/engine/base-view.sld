@@ -2,6 +2,7 @@
   (export base-view)
   (import (scheme base) (npl ui) (engine widgets) (engine vault) (engine base-index)
           (crafactory base-query) (crafactory properties)
+          (only (npl ui text-edit) text-buffer-preedit)
           (only (npl list) take drop filter)
           (only (npl string) string-index string-trim-both))
   (include "base-view.scm"))

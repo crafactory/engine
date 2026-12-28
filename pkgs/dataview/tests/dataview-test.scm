@@ -4,9 +4,9 @@
   (let-values (((fields partial?) (properties-read (string-append "---\n" text "\n---\n"))))
     (make-base-row path fields)))
 (define rows
-  (list (row "Projects/Archive/old.md" "rank: 10\ndue: 2027-03-07\nstate: open\nready: true")
-        (row "Projects/a.md" "rank: 2\ndue: 2027-01-08\nstate: open\nready: true")
-        (row "Projects/b.md" "rank: '2'\nstate: open")
+  (list (row "Projects/Archive/old.md" "rank: 10\ndue: 2027-03-07\nstate: open\nready: true\ntags: [field/植物, \"#private\"]")
+        (row "Projects/a.md" "rank: 2\ndue: 2027-01-08\nstate: open\nready: true\ntags: Field")
+        (row "Projects/b.md" "rank: '2'\nstate: open\ntags: [fields, 42]")
         (row "Projects/c.md" "rank: 20\nstate: 'with a \"quote\"'\nready: null")
         (row "Projects/d.md" "state: draft")
         (row "Projects-old/y.md" "rank: 99\nstate: open")
@@ -35,6 +35,15 @@
 (test-equal "escaped text" '(1 "Projects/c.md")
             (run "LIST\nWHERE state = \"with a \\\"quote\\\"\""))
 (test-equal "no matches is a successful query" '(0) (run "LIST\nFROM \"Unknown\""))
+(test-equal "case-folded tag source includes nested segments, respects typed WHERE and post-sort LIMIT"
+            '(2 "Projects/Archive/old.md")
+            (run "TABLE rank\nFROM #FIELD\nWHERE ready = true\nSORT rank DESC\nLIMIT 1"))
+(test-equal "Unicode nested tag source and quoted YAML marker"
+            '(1 "Projects/Archive/old.md") (run "LIST\nFROM #field/植物"))
+(test-equal "quoted property may include a leading hash"
+            '(1 "Projects/Archive/old.md") (run "LIST\nFROM #private"))
+(test-equal "tag source does not match arbitrary tag prefixes"
+            '(0) (run "LIST\nFROM #fie"))
 (test-equal "path sort override" '(7 "z.md") (run "LIST\nSORT file.path DESC\nLIMIT 1"))
 (test-equal "diagnostic preserves the source line" "Line 3: LIMIT must be an integer from 1 to 100"
             (message "LIST\n\nLIMIT 101"))
@@ -44,6 +53,8 @@
                   "TABLE a,b,c,d,e" "TABLE rank AS Score" "LIST\nFROM Projects"
                   "LIST\nFROM \"../Projects\"" "LIST\nFROM \"/Projects\""
                   "LIST\nFROM \"Projects//Archive\"" "LIST\nFROM \"Projects/\""
+                  "LIST\nFROM #field/" "LIST\nFROM #field//notes" "LIST\nFROM #123"
+                  "LIST\nFROM #field AND \"Projects\"" "LIST\nWHERE state = #field"
                   "LIST\nWHERE rank >= 2" "LIST\nWHERE state = open" "LIST\nWHERE state = \"open"
                   "LIST\nWHERE state = \"\\q\"" "LIST\nWHERE rank = (read)"
                   "LIST\nWHERE ready < true" "LIST\nWHERE rank = 1 OR rank = 2"

@@ -66,16 +66,20 @@ without a persistent address field. There is no OS folder chooser yet.
   path and choose **Find path**. It follows outgoing Wiki links from the
   current note, up to 8 hops and 256 visited nodes. Each returned hop opens
   that note. A partial result is not proof that no path exists.
-- **Canvas:** Choose **CV** on the left rail and open a `.canvas` file.
+- **Canvas:** Choose **Canvas** on the left rail and open a `.canvas` file.
   The native preview draws a fitted viewport with text, file, link and group
   nodes plus their connections. Select a card for its label; a file card can
-  open an indexed Vault document. The preview does not fetch link targets.
-- **Base:** Choose **DB** on the left rail. This is a read-only table over
-  Vault notes and their frontmatter properties. Show up to four property
+  open an indexed Vault document. Select a text card and choose **Edit text**,
+  then **Save text**. **Undo text** restores the last edit on that board;
+  **Reload** reads the latest disk version. The board does not fetch link targets.
+- **Base:** Choose **Base** on the left rail. Show up to four property
   columns, filter across all fields or a selected column, click headings
-  for typed sorting, and open a note from its row. **Refresh** rereads
-  properties for the current Vault file snapshot; reopen the Vault to
-  discover files added since it was opened.
+  for typed sorting, and open a note from its row. Select an existing
+  text, number, boolean, date or list value and use **Save property** to
+  write it back to the original Markdown note. The type stays the same;
+  block-list length cannot change. **Undo edit** reverts the latest Base
+  write when the file still matches what was saved. **Refresh** reindexes
+  known notes; externally added files are discovered by the Vault watcher.
 - **Dataview:** In **Reading**, a `dataview` fence renders read-only query results
   that navigate to the original notes. **Refresh** rereads the property snapshot
   used by Base. In Live or Source, edit the fence as Markdown.
@@ -140,8 +144,10 @@ without a persistent address field. There is no OS folder chooser yet.
   If a normal window close cannot save, the application attempts a private
   recovery file in `/tmp` and reports its path on stderr; this is not a
   recovery browser, protection from forced termination, filesystem
-  compare-and-swap or a power-loss guarantee. Base and Dataview are still
-  read-only. General rename, move, deletion and Canvas editing are not implemented.
+  compare-and-swap or a power-loss guarantee. Base value and Canvas text
+  saves and their undo operations use the same guarded replacement.
+  Dataview results are read-only. General rename, move, and deletion
+  are not implemented.
 - **Search:** Typing filters note names and paths. **Search contents** explicitly
   scans bounded note text in addition to paths (up to 512 files or 16 MiB per
   scan) and labels partial results. The list is paged; opening a note reads only
@@ -162,8 +168,9 @@ without a persistent address field. There is no OS folder chooser yet.
   the UI. Reopen the Vault to refresh the index.
 - **Canvas compatibility:** Preview input is capped at 1 MiB, 512 nodes and
   1,024 edges. Invalid geometry, duplicate IDs and missing edge endpoints
-  produce an error. Custom colors, rendered Markdown inside cards, attachments,
-  zoom/pan, editing and saving are not part of this preview.
+  produce an error. A text edit changes only the target JSON value and supports
+  up to 64 Ki characters per edited card. Custom colors, rendered Markdown
+  inside cards, attachments, zoom/pan, and editing geometry or edges are not supported.
 - **Base coverage:** Indexes on demand, with limits of 1,024 attempts,
   8 MiB total, and 256 KiB per note. The supported frontmatter subset
   includes text, numbers, booleans, null, dates written as `YYYY-MM-DD`,
@@ -188,9 +195,11 @@ LIMIT 20
 
 - Start with `LIST` (note paths only) or `TABLE` followed by one to four comma-separated property names.
   Use unquoted names starting with an ASCII letter or underscore, followed by letters, digits, underscores, dots or hyphens.
-- Optional clauses must appear in this order: `FROM "Vault-relative folder"`,
+- Optional clauses must appear in this order: `FROM "Vault-relative folder"` or `FROM #tag`,
   up to eight `WHERE property = | < | > literal` lines (combined with AND),
-  `SORT property [ASC|DESC]`, then `LIMIT 1..100`. A folder includes its descendants.
+  `SORT property [ASC|DESC]`, then `LIMIT 1..100`. Folder sources include
+  descendants. Tag sources use the indexed YAML `tags` property, ignore case,
+  and match nested tags by segment (`#field` matches `field/spring`, not `fields`).
 - Literals are double-quoted JSON strings, decimal numbers, booleans, null,
   or bare dates such as `2027-01-08`. Text uses Base's case-insensitive
   comparison. Types are not coerced; null equality does not match absent
@@ -201,7 +210,7 @@ LIMIT 20
   12 Dataview blocks per note are evaluated, with up to 4,096 characters
   per query. Counts reflect the indexed snapshot, not unread notes.
 - This is a DQL subset, not full Obsidian Dataview compatibility. Functions,
-  inline queries, expressions, tags as sources, and DataviewJS execution
+  inline queries, expressions, body tags, source combinations, and DataviewJS execution
   are not supported. An unsupported clause shows a diagnostic rather than
   silently running a different query.
 

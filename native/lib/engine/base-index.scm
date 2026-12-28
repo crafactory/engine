@@ -22,7 +22,7 @@
                             (let-values (((data cost) (vault-read-note/limit vault path (min left (* 256 1024)))))
                               (if (not data) (values #f cost #f)
                                   (guard (_ (else (values #f cost #f)))
-                                    (let-values (((fields partial?) (properties-read (utf8->string data))))
+                                    (let-values (((fields partial?) (properties-read (editor-text data))))
                                       (values (make-base-row path fields) cost partial?))))))))
               (scan (cdr rest) (- left used) (- attempts 1)
                     (if row (cons row rows) rows) (if partial? (+ unsupported 1) unsupported))))))))

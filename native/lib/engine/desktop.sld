@@ -19,6 +19,7 @@
           (only (npl ui text-edit) text-buffer-preedit text-buffer-move! text-buffer-cursor text-buffer-anchor
                 text-buffer-insert! text-buffer-delete-selection!)
           (crafactory graph) (crafactory document)
+          (only (crafactory canvas) canvas-node-id canvas-node-value canvas-edit-text)
           (only (crafactory properties) split-frontmatter properties-read property-kind
                 property-value property-display property-editor-value property-edit-plan property-tags property-tag-edit-plan)
           (engine widgets)

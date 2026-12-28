@@ -1,6 +1,6 @@
 (define-library (engine vault)
   (export vault-open vault-root vault-notes vault-note? vault-read vault-read-note/limit
-          vault-canvases vault-canvas? vault-read-canvas vault-search-paths
+          vault-canvases vault-canvas? vault-read-canvas vault-save-canvas! vault-search-paths
           vault-search-text vault-resolve-wiki note-title note-markdown-body
           note-byte-limit note-edit-limit vault-read-edit vault-save-note! vault-capture! vault-link-index vault-backlinks
           vault-observations vault-recover-copy!)

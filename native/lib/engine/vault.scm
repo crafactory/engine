@@ -97,6 +97,9 @@
 (define (vault-read-canvas vault relative)
   (vault-read-kind vault relative 'canvas (* 1024 1024)))
 
+(define (vault-save-canvas! vault relative original replacement)
+  (store-replace! (vault-store vault) relative 'canvas original replacement (* 1024 1024)))
+
 (define (vault-search-paths vault query)
   (let ((query (string-trim-both query)))
     (if (string=? query "") (vault-notes vault)
