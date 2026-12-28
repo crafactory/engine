@@ -103,8 +103,8 @@ without a persistent address field. There is no OS folder chooser yet.
   Single-line edits use the same save and undo history as the surrounding
   text. Literal pipes are escaped and alignment and untouched source are
   preserved. Long cells are clipped at their edges, with the active cell
-  following the caret. Selecting a cell reveals **Add row**, **Delete row**,
-  **Add col**, and **Delete col** below the editor. Insertions go below
+  following the caret. Selecting a cell reveals **Add row**, **Drop row**,
+  **Add col**, and **Drop col** below the editor. Insertions go below
   or to the right of that cell and focus the new cell. Deletes remove the
   active row or column, except for the header row and the final column.
   Each action is one undo step; surviving cells and alignments keep their
