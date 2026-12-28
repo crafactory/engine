@@ -83,8 +83,9 @@ without a persistent address field. There is no OS folder chooser yet.
   selection show source; inactive lines can show ATX headings, list markers,
   tasks, simple bold/code/Wiki spans. Click an inactive task's gutter checkbox
   to toggle it. Source exposes all the Markdown without clearing the edit
-  buffer or undo history. Complex syntax, tables, embeds and Dataview results
-  use the Reading renderer; editing inside those widgets is not supported.
+  buffer or undo history. Reading uses the separate Markdown renderer;
+  complex blocks such as embeds and Dataview results are not editable widgets
+  inside Live.
 - **Properties:** The Live property table edits existing text, numbers, dates,
   booleans and flat lists. Press Enter or Apply in a cell, or click a Boolean
   toggle. Edits use the note's undo and save history. Block lists can keep
