@@ -22,6 +22,7 @@
 | 原生新增证据 | 范围和限制 |
 | --- | --- |
 | DAT-01 / A-QLT-01 | [复杂 front matter 夹具](../native/tests/fixtures/editor/Wrapping.md)覆盖注释、重复键、嵌套映射、块标量及文本／数字／布尔／日期／列表。原生回归用 BOM + CRLF 检查属性表文本编辑、布尔选择、拒绝无效值、Source 撤销和未改字节；属性包另验日期、流式列表及保留项数和逐项注释的块列表写回。未支持的内容仍可展开原文或进 Source。 |
+| DAT-01（标签） | Live 回归覆盖添加嵌套标签、单项更名、删除至空列表、拒绝不区分大小写的重复项、Source 撤销。属性包覆盖流式和块式写回，核对已有标签拼写、未改字段、注释和 CRLF。删除带注释的块列表项时，注释保留为独立行。 |
 | A-EDT-01/02 | 同一夹具覆盖英文单词边界、中文无空格长段、超长 URL、点击续行、Shift+Down 跨视觉行选区、收窄后保持源光标、切模式后的撤销。鼠标回归发原生左键编号 0，核对 Source 和 Live 的行内插入位置，并区分右键；另在 X11 原生窗口实际点两种模式的行内位置、键入、核对落盘。Native Vault 上传 `vault-wrap-live.ppm`、`vault-wrap-live-dark.ppm` 和 `vault-wrap-live-compact.ppm`。 |
 | A-CAP-01 | 空 Vault 内点击 Today、New、Inbox 后不再额外点击正文；直接发送普通字符或合成 IME 提交，核对落盘、Today 重开和 New 不重名。另在实际 X11 窗口的临时 Vault 验证三个入口点击后直接键入 ASCII，再用 Ctrl+S 核对磁盘字节。全局快捷键及读屏焦点仍未验。 |
 | A-EDT-03 / A-QLT-02 | 合成 IME 验证候选不落盘和一次提交能撤销；真实系统 IME 未验。500 KiB 只记录字节正确性；未运行延迟 p95 基准。 |

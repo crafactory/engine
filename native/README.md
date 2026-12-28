@@ -90,6 +90,10 @@ without a persistent address field. There is no OS folder chooser yet.
   toggle. Edits use the note's undo and save history. Block lists can keep
   their item count and comments; use Source to change their length, add or
   remove fields, or edit unsupported YAML.
+- **Tags:** The `tags` property has its own chip list. Enter a tag and press
+  Enter or **+ Add**, click a chip to rename it, or use its **×** to remove it.
+  Tags support nested names such as `project/next`. Adding and removing tags
+  works in both inline and block YAML lists without editing YAML syntax.
 - **Saving:** The editor flushes after 600 ms of idle time, on navigation or
   normal window close; **Save** or Ctrl+S flushes confirmed text immediately.
   IME candidates are not saved. A failed save keeps the draft and blocks

@@ -58,6 +58,62 @@
 
 (test-begin "Engine native workspace")
 
+(test-group "Tag chips add, rename and delete without exposing list syntax"
+  (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
+                   (if (file-exists? "native/package.meta") "native/build" "build")))
+         (work (path-join root "desktop-tags"))
+         (path (path-join work "Tags.md"))
+         (first "---\ntags: # keep header\n")
+         (last "other: keep\n---\nBody\n")
+         (original (string-append first "- inbox # linked comment\n" last)))
+    (dynamic-wind
+      (lambda () (make-directory* work))
+      (lambda ()
+        (write-file-string path original)
+        (set-theme! (engine-palette #f))
+        (let ((ui (ui-auto-mount ((engine-view (vault-open work) #f 'live)) 850 820)))
+          (define (enter! input)
+            (click ui 'tag-entry)
+            (ui-auto-key! ui 65 MOD-CTRL)
+            (ui-auto-ime-commit! ui input)
+            (ui-auto-key! ui KEY-ENTER)
+            (ui-auto-layout! ui)
+            (click ui 'editor-save))
+          (test-assert "tag row uses the tag widget, not the generic YAML-value editor"
+                       (and (find-id ui '(tag-edit 0)) (not (find-id ui '(property-input "tags")))))
+          (enter! "#INBOX")
+          (test-assert "case-insensitive duplicate has visible feedback" (contains ui "unique tag"))
+          (test-equal "duplicate changes no bytes" original (read-file-string path))
+          (enter! "项目/待办")
+          (test-assert "new tag has its own chip" (has ui "#项目/待办"))
+          (test-equal "adding a chip appends a block item without changing existing YAML"
+                      (string-append first "- inbox # linked comment\n- \"项目/待办\"\n" last)
+                      (read-file-string path))
+          (click ui '(tag-edit 0))
+          (enter! "inbox/now")
+          (test-equal "renaming a chip only changes its token"
+                      (string-append first "- \"inbox/now\" # linked comment\n- \"项目/待办\"\n" last)
+                      (read-file-string path))
+          (click ui '(tag-remove 0))
+          (click ui 'editor-save)
+          (test-equal "removing a block chip retains its comment"
+                      (string-append first "# linked comment\n- \"项目/待办\"\n" last)
+                      (read-file-string path))
+          (click ui '(tag-remove 0))
+          (click ui 'editor-save)
+          (test-equal "removing the final chip leaves an editable empty list"
+                      (string-append "---\ntags: [] # keep header\n# linked comment\n" last)
+                      (read-file-string path))
+          (test-assert "empty list still has the add field" (find-id ui 'tag-entry))
+          (click ui 'source)
+          (click ui 'inline-editor)
+          (ui-auto-key! ui 90 MOD-CTRL)
+          (ui-auto-key! ui 83 MOD-CTRL)
+          (test-equal "undo of chip deletion works in Source"
+                      (string-append first "# linked comment\n- \"项目/待办\"\n" last)
+                      (read-file-string path))))
+      (lambda () (delete-directory* work)))))
+
 (test-group "Editable property rows and native primary mouse coordinates"
   (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
                    (if (file-exists? "native/package.meta") "native/build" "build")))
@@ -274,7 +330,8 @@
               (native-point! ui (+ (car rect) x) (+ (cadr rect) y))))
           (define (save) (ui-auto-key! ui 83 MOD-CTRL))
           (for-each (lambda (key) (test-assert key (find-id ui (list 'property-input key))))
-                    '("title" "count" "review" "tags" "owners"))
+                    '("title" "count" "review" "owners"))
+          (test-assert "tags use chips even alongside a legacy numeric item" (find-id ui '(tag-edit 2)))
           (test-assert "boolean has a dedicated editable cell" (find-id ui '(property-toggle "published")))
           (test-assert "unsupported YAML is disclosed" (contains ui "Some YAML"))
           (click ui 'properties-yaml)

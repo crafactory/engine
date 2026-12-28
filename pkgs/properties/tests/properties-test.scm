@@ -6,6 +6,12 @@
         (string-append (substring text 0 (vector-ref plan 0)) (vector-ref plan 2)
                        (substring text (vector-ref plan 1) (string-length text)))
         plan)))
+(define (tag-edit text op i input)
+  (let ((plan (property-tag-edit-plan text op i input)))
+    (if (vector? plan)
+        (string-append (substring text 0 (vector-ref plan 0)) (vector-ref plan 2)
+                       (substring text (vector-ref plan 1) (string-length text)))
+        plan)))
 (test-begin "Vault properties")
 (let* ((body "** body stays unchanged **\r\n")
        (fixture (string-append (string (integer->char #xfeff)) "---\r\npriority: -2.5 # score\r\n"
@@ -71,5 +77,50 @@
     (lambda (item) (test-assert (car item) (not (edit source (car item) (cdr item)))))
     '(("active" . "perhaps") ("count" . "true") ("date" . "2027-02-29") ("unsafe" . "new")
       ("duplicate" . "c") ("people" . "[Mei]") ("tags" . "[[nested]]"))))
+(let ((flow "---\ntags: [ one, 'Two', legacy ] # tags comment\n---\nbody\n"))
+  (test-equal "adding a nested Unicode tag preserves existing flow tokens and spacing"
+              "---\ntags: [ one, 'Two', legacy, \"项目/下步\" ] # tags comment\n---\nbody\n"
+              (tag-edit flow 'add #f " #项目/下步 "))
+  (test-equal "rename updates only one flow token"
+              "---\ntags: [ one, \"second\", legacy ] # tags comment\n---\nbody\n"
+              (tag-edit flow 'rename 1 "second"))
+  (test-equal "remove the first flow token"
+              "---\ntags: [ 'Two', legacy ] # tags comment\n---\nbody\n"
+              (tag-edit flow 'remove 0 ""))
+  (test-equal "remove the last flow token"
+              "---\ntags: [ one, 'Two' ] # tags comment\n---\nbody\n"
+              (tag-edit flow 'remove 2 ""))
+  (test-equal "remove sole flow token leaves a list"
+              "---\ntags: [] # comment\n---\n"
+              (tag-edit "---\ntags: [one] # comment\n---\n" 'remove 0 ""))
+  (test-eq "case-only rename works" 'unchanged (tag-edit flow 'rename 1 "Two"))
+  (for-each (lambda (input) (test-assert input (not (tag-edit flow 'add #f input))))
+            '("#TWO" "two words" "1984" "inbox//read" "/folder" "folder/" "bad,tag" "")))
+(let* ((open (string-append (string (integer->char #xfeff)) "---\r\ntags: # these tags\r\n"))
+       (close "title: Under the list # intact\r\n...\r\n正文\r\n")
+       (block (string-append open "  - one # leave this\r\n  # still here\r\n  - 'Two'\r\n" close)))
+  (test-equal "append a block item with original indentation, BOM and CRLF"
+    (string-append open "  - one # leave this\r\n  # still here\r\n  - 'Two'\r\n  - \"three\"\r\n" close)
+    (tag-edit block 'add #f "three"))
+  (test-equal "editing only one block value preserves comments"
+    (string-append open "  - \"changed\" # leave this\r\n  # still here\r\n  - 'Two'\r\n" close)
+    (tag-edit block 'rename 0 "changed"))
+  (test-equal "removing a block item retains its inline comment on its own line"
+    (string-append open "  # leave this\r\n  # still here\r\n  - 'Two'\r\n" close)
+    (tag-edit block 'remove 0 ""))
+  (test-equal "removing the sole block item retains all comments and an empty list"
+    (string-append (string (integer->char #xfeff)) "---\r\ntags: [] # these tags\r\n  # leave this\r\n" close)
+    (tag-edit (string-append open "  - one # leave this\r\n" close) 'remove 0 "")))
+(test-equal "supports Obsidian-style indentationless block lists"
+  "---\ntags:\n- old\n- \"new\"\n---\n"
+  (tag-edit "---\ntags:\n- old\n---\n" 'add #f "new"))
+(test-equal "a legacy scalar can become a real list without changing its spelling"
+  "---\ntags: ['old', \"new\"] # note\n---\n"
+  (tag-edit "---\ntags: 'old' # note\n---\n" 'add #f "new"))
+(test-equal "a blank tags value can receive its first item"
+  "---\ntags: [\"new\"] # note\n---\n"
+  (tag-edit "---\ntags: # note\n---\n" 'add #f "new"))
+(test-assert "duplicate tags fields are never written"
+  (not (tag-edit "---\ntags: [a]\ntags: [b]\n---\n" 'add #f "new")))
 (test-end "Vault properties")
 (finish-tests "Vault properties")

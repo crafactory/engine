@@ -17,10 +17,10 @@
           (npl ui)
           (only (npl ui scene) node-prop-ref node-prop-set! node-alive?)
           (only (npl ui text-edit) text-buffer-preedit text-buffer-move! text-buffer-cursor text-buffer-anchor
-                text-buffer-insert!)
+                text-buffer-insert! text-buffer-delete-selection!)
           (crafactory graph) (crafactory document)
           (only (crafactory properties) split-frontmatter properties-read property-kind
-                property-value property-editor-value property-edit-plan)
+                property-value property-display property-editor-value property-edit-plan property-tags property-tag-edit-plan)
           (engine widgets)
           (engine article)
           (engine board)
