@@ -394,4 +394,65 @@ click 23 732
 snapshot engine-brand-dark
 pass
 
+scenario='Saved Base definition: named views, exact source jump and reopen'
+mkdir "$work/defined-base"
+vault="$work/defined-base"
+printf 'First source' > "$vault/A.md"
+printf '\357\273\277Second source' > "$vault/B.md"
+printf '\357\273\277Second source!' > "$work/definition-expected.saved"
+cp -- "$vault/A.md" "$work/definition-expected.a"
+cp -- "$vault/B.md" "$work/definition-expected.b"
+printf '\357\273\277views:\r\n- type: table\r\n  name: First\r\n  limit: 1\r\n- type: table\r\n  name: All notes\r\n  order:\r\n  - file.name\r\n  - note.status' > "$vault/Projects.base"
+cp -- "$vault/Projects.base" "$work/definition-expected.base"
+open_definition() {
+  click 23 149
+  click 109 92
+  click 112 209
+}
+launch
+open_definition
+snapshot saved-base-first-view
+# The second named view shows B.md, which is not offered by the first view's limit.
+click 202 161
+snapshot saved-base-all-notes
+click 84 292
+click 449 220
+key ctrl+End
+type '!'
+key ctrl+s
+retry equals "$work/definition-expected.saved" "$vault/B.md"
+equals "$work/definition-expected.a" "$vault/A.md"
+equals "$work/definition-expected.base" "$vault/Projects.base"
+key ctrl+z ctrl+s
+retry equals "$work/definition-expected.b" "$vault/B.md"
+launch
+open_definition
+click 85 261
+click 449 220
+key ctrl+End
+type '!'
+key ctrl+s
+printf 'First source!' > "$work/definition-expected.reopened"
+retry equals "$work/definition-expected.reopened" "$vault/A.md"
+equals "$work/definition-expected.b" "$vault/B.md"
+equals "$work/definition-expected.base" "$vault/Projects.base"
+# An external unsupported filter must not silently expose a navigable results table.
+click 23 149
+xdotool windowsize --sync "$window" 600 720 sleep 0.45
+click 23 632
+snapshot saved-base-dark-600x720
+printf 'filters: "priority == 2"\r\nviews:\r\n- type: table\r\n  name: Changed externally' > "$work/definition-expected.external"
+cp -- "$work/definition-expected.external" "$vault/Projects.base"
+click 283 99
+snapshot saved-base-unsupported-dark-600x720
+click 85 261
+click 449 220
+key ctrl+End
+type 'x'
+key ctrl+s
+equals "$work/definition-expected.reopened" "$vault/A.md"
+equals "$work/definition-expected.b" "$vault/B.md"
+equals "$work/definition-expected.external" "$vault/Projects.base"
+pass
+
 printf 'Native X11 E2E completed with a real built process and isolated fixtures.\n'

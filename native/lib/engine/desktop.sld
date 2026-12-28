@@ -21,6 +21,8 @@
                 text-buffer-insert! text-buffer-delete-selection!)
           (crafactory graph) (crafactory document)
           (only (crafactory canvas) canvas-node-id canvas-node-value canvas-edit-text)
+          (only (crafactory base-query) base-definition-read base-definition-view-name
+                base-definition-view-columns base-definition-view-limit base-row-path base-cell)
           (only (crafactory properties) split-frontmatter properties-read property-kind
                 property-value property-display property-editor-value property-edit-plan property-tags property-tag-edit-plan)
           (engine widgets)
@@ -32,4 +34,4 @@
           (engine editor)
           (engine exploration)
           (engine vault))
-  (include "recovery.scm" "desktop.scm"))
+  (include "recovery.scm" "base-definition-view.scm" "desktop.scm"))

@@ -153,7 +153,7 @@ without a persistent address field. There is no OS folder chooser yet.
 
 ## Behavior and boundaries
 
-- **Local Vault:** Indexes regular `.md` and `.markdown` notes and `.canvas` boards,
+- **Local Vault:** Indexes regular `.md` and `.markdown` notes, `.canvas` boards, and `.base` definitions,
   including nested and Unicode paths. Hidden entries, unsupported files and symlinks are skipped.
   Opening a Vault does not initialize directories or write metadata. The
   screenshot tool refuses to write inside the opened Vault or over an existing
@@ -164,10 +164,10 @@ without a persistent address field. There is no OS folder chooser yet.
   a changed file, retaining the draft to copy or discard. Save stages a
   temporary sibling and uses rename; it preserves ordinary permissions and
   refuses symlinks, hard-linked files and files without owner-write permission.
-  If a normal window close cannot save, the application attempts a private
-  recovery file in `/tmp` and reports its path on stderr; this is not a
-  recovery browser, protection from forced termination, filesystem
-  compare-and-swap or a power-loss guarantee. Base value and Canvas text
+  Failed note saves can checkpoint a private draft for explicit recovery from
+  **Drafts**. If that store is unavailable on normal close, the app attempts an
+  emergency file under `/tmp` and reports its path. This is not a forced-exit,
+  cross-process compare-and-swap, or power-loss guarantee. Base value and Canvas text
   saves and their undo operations use the same guarded replacement.
   Dataview results are read-only. General rename, move, and deletion
   are not implemented.
@@ -175,9 +175,9 @@ without a persistent address field. There is no OS folder chooser yet.
   scans bounded note text in addition to paths (up to 512 files or 16 MiB per
   scan) and labels partial results. The list is paged; opening a note reads only
   that file, up to 4 MiB. The directory scan rejects more than 50,000 entries or
-  more than 64 levels of nesting. Search and indexing are synchronous in this
-  first Linux preview; there is no background index or filesystem watch.
-  Text scans keep matching paths even after the content budget is exhausted.
+  more than 64 levels of nesting. Text scans keep matching paths after the
+  content budget is exhausted. The interactive app polls for disk changes;
+  it does not subscribe to OS filesystem events or maintain a disk index.
 - **Preview and links:** A native renderer uses the pure NPL Markdown AST with
   GFM and Obsidian syntax. Leading frontmatter is skipped, not interpreted as
   properties. Wiki navigation checks Vault-root paths, sibling paths and then
@@ -188,7 +188,8 @@ without a persistent address field. There is no OS folder chooser yet.
 - **Linked mentions:** Opening a Vault scans up to 128 notes and 256 KiB for
   backlinks. Incomplete results are marked in Context; outgoing links come from
   the full parsed current note. Very long lists and note bodies are bounded in
-  the UI. Reopen the Vault to refresh the index.
+  the UI. The relationship index is refreshed when the Vault scan changes;
+  reopening forces a rescan.
 - **Canvas compatibility:** Preview input is capped at 1 MiB, 512 nodes and
   1,024 edges. Invalid geometry, duplicate IDs and missing edge endpoints
   produce an error. A text edit changes only the target JSON value and supports
@@ -199,7 +200,35 @@ without a persistent address field. There is no OS folder chooser yet.
   includes text, numbers, booleans, null, dates written as `YYYY-MM-DD`,
   and flat lists, with a 64 Ki-character header cap. Unsupported and
   duplicate fields are omitted and partial coverage is shown. Base here
-  does not open or save Obsidian `.base` definitions or run Dataview scripts.
+  does not write Obsidian `.base` definitions or run Dataview scripts.
+
+### Saved Base definitions
+
+If a Vault contains a visible `.base` file, select **Base → Saved Bases**.
+Choose a file, switch its named table views and select a row to open the
+original Markdown note. **Reload** re-reads both the definition and the
+property snapshot; **Vault properties** returns to the editable sheet.
+
+This is a read-only subset of the [Bases format](https://help.obsidian.md/bases/syntax):
+
+```yaml
+views:
+  - type: table
+    name: Projects
+    order:
+      - file.name
+      - note.status
+      - note.priority
+    limit: 50
+```
+
+Only a top-level `views` block, named table views, block column lists and optional
+limits are accepted. It uses indexed Markdown notes and includes a path link
+in each row even when `file.name` is omitted. Filters, formulas, other view
+types, and unknown configuration keys report an inline diagnostic instead of
+silently rendering different data. Opening or reloading never changes the
+definition or its notes. Configuration writes, embedding and multi-cell
+transactions remain unimplemented.
 
 ## Dataview syntax
 

@@ -1,7 +1,7 @@
 # Third-party notices
 
 Crafactory Engine's own code and brand assets are licensed under [MIT](LICENSE).
-Engine's Linux build uses the [NPL SDK](https://github.com/npl-lang/npl),
+Engine's Linux build uses the [NPL SDK](https://github.com/kimmywork/npl),
 [mynpl](https://github.com/npl-lang/mynpl) at [the recorded revision](native/mynpl.rev),
 and [wgpu-native](https://github.com/gfx-rs/wgpu-native). These dependencies and
 the system libraries listed in the [build workflow](.github/workflows/native-vault.yml)

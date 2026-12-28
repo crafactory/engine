@@ -17,11 +17,13 @@
 
 (define (vault-root vault) (store-root (vault-store vault)))
 (define (vault-canvases vault) (store-paths (vault-store vault) 'canvas))
+(define (vault-base-files vault) (store-paths (vault-store vault) 'base))
 (define (vault-note? vault path) (store-member? (vault-store vault) path 'note))
 (define (vault-canvas? vault path) (store-member? (vault-store vault) path 'canvas))
 (define (vault-observations vault)
   (list (store-observations (vault-store vault) 'note)
-        (store-observations (vault-store vault) 'canvas)))
+        (store-observations (vault-store vault) 'canvas)
+        (store-observations (vault-store vault) 'base)))
 
 (define (markdown-path? path)
   (or (string-suffix-ci? ".md" path) (string-suffix-ci? ".markdown" path)))
@@ -44,6 +46,7 @@
   (let* ((store (store-open directory
                    (lambda (path) (cond ((markdown-path? path) 'note)
                                         ((string-suffix-ci? ".canvas" path) 'canvas)
+                                        ((string-suffix-ci? ".base" path) 'base)
                                         (else #f)))))
          (notes (store-paths store 'note)))
     (let ((exact (make-hash-table string=?)) (folded (make-hash-table string=?))
@@ -96,6 +99,9 @@
 
 (define (vault-read-canvas vault relative)
   (vault-read-kind vault relative 'canvas (* 1024 1024)))
+
+(define (vault-read-base vault relative)
+  (vault-read-kind vault relative 'base (* 64 1024)))
 
 (define (vault-save-canvas! vault relative original replacement)
   (store-replace! (vault-store vault) relative 'canvas original replacement (* 1024 1024)))

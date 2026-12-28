@@ -709,6 +709,43 @@
     (test-assert "compact view keeps the result clickable in the window"
                  (visible-in-window? ui '(dataview 0 "Projects/Archive.md") 850 820))))
 
+(test-group "Saved Base definitions are distinct from the writable property sheet"
+  (let* ((root (or (get-environment-variable "ENGINE_NATIVE_TEST_TMP")
+                   (if (file-exists? "native/package.meta") "native/build" "build")))
+         (work (path-join root "desktop-saved-base"))
+         (a (path-join work "A.md")) (b (path-join work "B.md"))
+         (definition (path-join work "Priorities.base"))
+         (before "views:\r\n- type: table\r\n  name: First\r\n  limit: 1\r\n- type: table\r\n  name: Priorities\r\n  order:\r\n  - file.name\r\n  - note.priority")
+         (unsupported "filters: 'priority == 2'\r\nviews:\r\n- type: table\r\n  name: Unfiltered"))
+    (dynamic-wind
+      (lambda () (make-directory* work))
+      (lambda ()
+        (write-file-string a "# First")
+        (write-file-string b "---\npriority: 2 # keep\n---\n# Second")
+        (write-file-string definition before)
+        (let ((ui (screen (vault-open work) 600)))
+          (click ui 'show-base)
+          (click ui 'open-saved-bases)
+          (click ui '(saved-base-file "Priorities.base"))
+          (test-assert "read-only view identifies definition" (has ui "Read-only definition · indexed Markdown notes"))
+          (test-assert "first view applies its row limit" (not (find-id ui '(saved-base-note "B.md"))))
+          (click ui 'next-saved-view)
+          (test-assert "second view projects its declared property" (has ui "priority"))
+          (test-assert "second view exposes the clickable source at 600px"
+                       (visible-in-window? ui '(saved-base-note "B.md") 600 820))
+          (click ui '(saved-base-note "B.md"))
+          (test-assert "selecting a result opens its original note" (has ui "Second"))
+          (test-equal "switching views does not change definition bytes"
+                      (string->utf8 before) (read-file-bytevector definition))
+          (click ui 'show-base)
+          (write-file-string definition unsupported)
+          (click ui 'reload-base-definition)
+          (test-assert "unsupported filters produce an in-line diagnostic" (find-id ui 'saved-base-problem))
+          (test-assert "unsupported filters never show an unfiltered table" (not (find-id ui 'saved-base-results)))
+          (test-equal "reload did not normalize unsupported bytes"
+                      (string->utf8 unsupported) (read-file-bytevector definition))))
+      (lambda () (delete-directory* work)))))
+
 (test-group "Launch, Vault picker and folder tree"
   (let ((ui (screen #f 1360)))
     (test-assert "no always-visible location field" (not (find-id ui 'folder)))
