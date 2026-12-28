@@ -90,7 +90,7 @@
     (node-prop-set! node 'clip #t)
     node))
 
-(define (workspace-dialog shown title id body close)
+(define (workspace-dialog shown title id body close . wide)
   (define (w) (vector-ref (signal-get window-size-signal) 0))
   (define (h) (vector-ref (signal-get window-size-signal) 1))
   ;; ui-show adds a flow fragment. Anchor that host at the workspace origin
@@ -105,7 +105,7 @@
                                         (begin (close) 'stop) #f)))
              (box (width ,w height ,h align center justify center bg #x10161399
                    on-click ,(lambda (_) 'stop))
-               (box (engine-id ,id width ,(lambda () (max 1 (min 440 (- (w) 28))))
+               (box (engine-id ,id width ,(lambda () (max 1 (min (if (null? wide) 440 (car wide)) (- (w) 28))))
                      max-height ,(lambda () (max 1 (- (h) 26))) clip #t
                      direction column padding 16 gap 10 radius 9 bg ,(tone 'surface)
                      border-width 1 border-color ,(tone 'border)
@@ -119,20 +119,27 @@
 
 (define (scroll-area id content . fixed-height)
   (let* ((body (mount-vnode content))
+         (remember (and (pair? fixed-height) (pair? (cdr fixed-height)) (cadr fixed-height)))
          (view (identified
                  (mount-vnode `(scroll-view (min-height 0 min-width 0 direction column clip #t
                                               ,@(if (pair? fixed-height)
                                                     (list 'height (car fixed-height) 'flex-shrink 0)
                                                     '(flex 1)))
                                  ,body)) id)))
+    (define (set-offset! y)
+      (when remember (vector-set! remember 0 y))
+      (node-scroll-set! view 0.0 y))
+    (when remember (set-offset! (vector-ref remember 0)))
     (node-prop-set! view 'on-wheel
       (lambda (event)
         (let ((limit (max 0 (- (node-rect-h body) (node-rect-h view)))))
-          (node-scroll-set! view 0.0 (max 0 (min limit (- (node-scroll-y view) (cadr event))))))
+          (set-offset! (max 0 (min limit (- (node-scroll-y view) (cadr event))))))
         'stop))
     (node-prop-set! view 'on-paint
       (lambda (dl x y w h)
         (let ((total (node-rect-h body)))
+          (when (and remember (> (node-scroll-y view) (max 0 (- total h))))
+            (set-offset! (max 0 (- total h))))
           (when (and (> total h) (> h 20))
             (let* ((thumb (max 18 (* h (/ h total))))
                    (fraction (min 1 (/ (node-scroll-y view) (- total h)))))

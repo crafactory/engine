@@ -89,11 +89,19 @@ without a persistent address field. There is no OS folder chooser yet.
   booleans and flat lists. Press Enter or Apply in a cell, or click a Boolean
   toggle. Edits use the note's undo and save history. Block lists can keep
   their item count and comments; use Source to change their length, add or
-  remove fields, or edit unsupported YAML.
+  remove fields, or edit unsupported YAML. Short property lists take less
+  vertical space; click **Properties** to collapse them, or **Show YAML**
+  to inspect the original header.
 - **Tags:** The `tags` property has its own chip list. Enter a tag and press
   Enter or **+ Add**, click a chip to rename it, or use its **×** to remove it.
   Tags support nested names such as `project/next`. Adding and removing tags
   works in both inline and block YAML lists without editing YAML syntax.
+- **Markdown tables:** In Live, click **Tables**, select a table and row, then
+  edit existing cells as single-line Markdown. **Apply changes** stages the
+  edits in the note; the normal save and undo path still applies. Literal
+  pipes are escaped. Up to 16 top-level rectangular tables with outer pipes
+  are offered (up to 8 columns and 200 rows including the header per table).
+  Other layouts and changes to row, column, or alignment structure use Source.
 - **Saving:** The editor flushes after 600 ms of idle time, on navigation or
   normal window close; **Save** or Ctrl+S flushes confirmed text immediately.
   IME candidates are not saved. A failed save keeps the draft and blocks

@@ -2,7 +2,7 @@
   (export engine-view engine-palette)
   (import (scheme base) (scheme cxr) (scheme time) (scheme write) (scheme read) (scheme process-context)
           (scheme char)
-          (only (npl list) take drop filter)
+          (only (npl list) take drop filter any)
           (only (npl string) string-trim-both string-index string-index-right string-prefix?)
           (only (npl fs) path-basename path-dirname path-join fs-delete-file fs-list-directory make-directory*)
           (only (npl binary) utf8->string/strict)
